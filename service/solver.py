@@ -138,8 +138,8 @@ class Solver:
     # --- карточка ----------------------------------------------------------
 
     def product(self, payload: dict) -> dict:
-        parse_time(payload.get("at"), "at")
-        self.accruals(payload.get("accruals"))
+        at = parse_time(payload.get("at"), "at") # Сохраняем время и начисления
+        accruals = self.accruals(payload.get("accruals"))
         sku = payload.get("sku")
         if not isinstance(sku, str) or sku not in self.dataset.index:
             raise bad("unknown_sku", "sku", f"нет товара {sku!r}")
@@ -148,6 +148,42 @@ class Solver:
             raise bad("unknown_sku", "sku", f"товар {sku!r} неактивен")
         price = int(row["price_kopecks"])
         cap = cap_of(price)
+        # Сюда собираем начислениея, подходящие по сроку
+        active_accruals = []
+        # Сюда записываем причины, не использования бонусов
+        reasons = []
+
+        for accrual in accruals:
+            # Поиск акции к которой относится начисление
+            promo = self.dataset.promos[accrual["promo_id"]]
+            
+            # Превращаем строки дат в объекты
+            expires_at = parse_time(accrual["expires_at"], "expires_at")
+            window_from = parse_time(promo["window_from"], "window_from")
+            window_to = parse_time(promo["window_to"], "window_to")
+
+            # Если остатка нет, использовать начисление невозможно
+            if accrual["remaining_bonuses"] == 0:
+                continue
+
+            # Проверка не сгорели ли бонусы
+            if at > expires_at:
+                reasons.append({
+                    "accrual_id": accrual["id"],
+                    "code": "EXPIRED",
+                })
+                continue
+
+            # Затем проверяем, действует ли акция
+            if not (window_from <= at <= window_to):
+                reasons.append({
+                    "accrual_id": accrual["id"],
+                    "code": "WINDOW_CLOSED",
+                })
+                continue
+            # Сроки в порядке — позже проверим, подходит ли акция товару
+            active_accruals.append(accrual)
+    
         # TODO: применить бонусы по case.md §5.1 и вернуть allocation/reasons
         return {
             "dataset_version": self.dataset.version,
