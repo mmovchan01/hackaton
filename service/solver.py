@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from service import dsl
 
 MAX_PER_PAGE = 48
 MAX_POSITIONS = 50
@@ -148,6 +149,14 @@ class Solver:
             raise bad("unknown_sku", "sku", f"товар {sku!r} неактивен")
         price = int(row["price_kopecks"])
         cap = cap_of(price)
+        product_context = {
+            "ТОВАР.Цена": row.get("price_kopecks"),
+            "ТОВАР.Бренд": row.get("brand"),
+            "ТОВАР.Категория": row.get("category"),
+            "ТОВАР.Цвет": row.get("color"),
+            "ТОВАР.Размер": row.get("size"),
+            "ТОВАР.Популярность": row.get("popularity"),
+        }
         # Сюда собираем начислениея, подходящие по сроку
         active_accruals = []
         # Сюда записываем причины, не использования бонусов
@@ -180,8 +189,19 @@ class Solver:
                     "accrual_id": accrual["id"],
                     "code": "WINDOW_CLOSED",
                 })
+            # Разбираем условие применимости акции.
+            condition = dsl.parse(promo["condition"])
+
+            # Если условие есть и товар ему не соответствует —
+            # бонусы для этого товара использовать нельзя.
+            if condition is not None and not dsl.evaluate(condition, product_context):
+                reasons.append({
+                    "accrual_id": accrual["id"],
+                    "code": "NOT_APPLICABLE",
+                })
                 continue
-            # Сроки в порядке — позже проверим, подходит ли акция товару
+
+            # Начисление прошло проверку сроков и подходит товару.
             active_accruals.append(accrual)
     
         # TODO: применить бонусы по case.md §5.1 и вернуть allocation/reasons
