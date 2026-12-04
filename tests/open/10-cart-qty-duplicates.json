@@ -1,0 +1,150 @@
+{
+  "name": "10-cart-qty-duplicates",
+  "cases": [
+    {
+      "kind": "cart",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "positions": [
+          {
+            "sku": "SKU-00018",
+            "qty": 1
+          }
+        ],
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 100000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "total_cost_kopecks": 303450,
+        "total_discount_bonuses": 910,
+        "total_payable_kopecks": 212450,
+        "remainders": [
+          {
+            "accrual_id": "N1",
+            "before": 100000,
+            "after": 99090
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "CAP_REACHED"
+          }
+        ],
+        "positions": [
+          {
+            "sku": "SKU-00018",
+            "qty": 1,
+            "cost_kopecks": 303450,
+            "cap_bonuses": 910
+          }
+        ]
+      }
+    },
+    {
+      "kind": "cart",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "positions": [
+          {
+            "sku": "SKU-00018",
+            "qty": 2
+          }
+        ],
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 100000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "total_cost_kopecks": 606900,
+        "total_discount_bonuses": 1820,
+        "total_payable_kopecks": 424900,
+        "remainders": [
+          {
+            "accrual_id": "N1",
+            "before": 100000,
+            "after": 98180
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "CAP_REACHED"
+          }
+        ],
+        "positions": [
+          {
+            "sku": "SKU-00018",
+            "qty": 2,
+            "cost_kopecks": 606900,
+            "cap_bonuses": 1820
+          }
+        ]
+      }
+    },
+    {
+      "kind": "cart",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "positions": [
+          {
+            "sku": "SKU-00018",
+            "qty": 1
+          },
+          {
+            "sku": "SKU-00018",
+            "qty": 1
+          }
+        ],
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 100000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "total_cost_kopecks": 606900,
+        "total_discount_bonuses": 1820,
+        "total_payable_kopecks": 424900,
+        "remainders": [
+          {
+            "accrual_id": "N1",
+            "before": 100000,
+            "after": 98180
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "CAP_REACHED"
+          }
+        ],
+        "positions": [
+          {
+            "sku": "SKU-00018",
+            "qty": 2,
+            "cost_kopecks": 606900,
+            "cap_bonuses": 1820
+          }
+        ]
+      }
+    }
+  ]
+}

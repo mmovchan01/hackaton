@@ -1,0 +1,96 @@
+{
+  "name": "11-errors",
+  "cases": [
+    {
+      "kind": "listing",
+      "request": {
+        "sort": "payable_asc"
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_time"
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00"
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_time"
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "sort": "cheap"
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_sort"
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "page": 0
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_page"
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "per_page": 49
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_page"
+      }
+    },
+    {
+      "kind": "product",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "sku": "SKU-99999"
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "unknown_sku"
+      }
+    },
+    {
+      "kind": "cart",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "positions": [
+          {
+            "sku": "SKU-00004",
+            "qty": 0
+          }
+        ]
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_quantity"
+      }
+    },
+    {
+      "kind": "cart",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "positions": []
+      },
+      "expected": {
+        "http": 400,
+        "error_code": "bad_quantity"
+      }
+    }
+  ]
+}

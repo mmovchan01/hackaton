@@ -1,0 +1,482 @@
+{
+  "name": "07-listing-search",
+  "cases": [
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 1000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "q": "чёрный кроссовки",
+        "sort": "payable_asc",
+        "page": 1,
+        "per_page": 8
+      },
+      "expected": {
+        "total": 262,
+        "page": 1,
+        "per_page": 8,
+        "sort": "payable_asc",
+        "items": [
+          {
+            "sku": "SKU-06809",
+            "base_kopecks": 252200,
+            "discount_bonuses": 756,
+            "payable_kopecks": 176600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01641",
+            "base_kopecks": 253790,
+            "discount_bonuses": 761,
+            "payable_kopecks": 177690,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13482",
+            "base_kopecks": 255400,
+            "discount_bonuses": 766,
+            "payable_kopecks": 178800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-07466",
+            "base_kopecks": 259850,
+            "discount_bonuses": 779,
+            "payable_kopecks": 181950,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01719",
+            "base_kopecks": 272599,
+            "discount_bonuses": 817,
+            "payable_kopecks": 190899,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12839",
+            "base_kopecks": 274000,
+            "discount_bonuses": 822,
+            "payable_kopecks": 191800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12177",
+            "base_kopecks": 275150,
+            "discount_bonuses": 825,
+            "payable_kopecks": 192650,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13691",
+            "base_kopecks": 275600,
+            "discount_bonuses": 826,
+            "payable_kopecks": 193000,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 6,
+            "Avalon": 18,
+            "Bask": 15,
+            "Campus": 17,
+            "Craft": 7,
+            "Demix": 5,
+            "Demix Active": 12,
+            "Forward": 11,
+            "Gralsport": 9,
+            "Haka": 14,
+            "Karrimor": 9,
+            "Merrell": 17,
+            "Nordway": 9,
+            "Nordway Pro": 9,
+            "Outventure": 10,
+            "Regatta": 6,
+            "Rider": 16,
+            "Salomon": 13,
+            "Sportsmaster": 7,
+            "Stels": 8,
+            "Termit": 12,
+            "Torx": 12,
+            "Trek Planet": 9,
+            "Vauhti": 11
+          },
+          "category": {
+            "ОБУВЬ": 262
+          },
+          "color": {
+            "чёрный": 262
+          },
+          "size": {
+            "36": 17,
+            "37": 12,
+            "38": 17,
+            "39": 9,
+            "40": 9,
+            "41": 21,
+            "42": 14,
+            "43": 11,
+            "44": 15,
+            "45": 11,
+            "46": 18,
+            "L": 25,
+            "M": 14,
+            "S": 11,
+            "XL": 7,
+            "XS": 24,
+            "XXL": 13,
+            "onesize": 14
+          },
+          "tag": {
+            "sale": 37,
+            "бег": 54,
+            "вело": 48,
+            "зал": 41,
+            "лыжи": 56,
+            "новинка": 44,
+            "плавание": 54,
+            "трейл": 54,
+            "эко": 43
+          },
+          "price_range": {
+            "r2": 35,
+            "r3": 71,
+            "r4": 156
+          },
+          "has_bonus_discount": {
+            "true": 262
+          },
+          "bonus_eligible": {
+            "true": 262
+          }
+        }
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 1000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "q": "ЧЁРНЫЙ КРОССОВКИ",
+        "sort": "payable_asc",
+        "page": 1,
+        "per_page": 8
+      },
+      "expected": {
+        "total": 262,
+        "page": 1,
+        "per_page": 8,
+        "sort": "payable_asc",
+        "items": [
+          {
+            "sku": "SKU-06809",
+            "base_kopecks": 252200,
+            "discount_bonuses": 756,
+            "payable_kopecks": 176600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01641",
+            "base_kopecks": 253790,
+            "discount_bonuses": 761,
+            "payable_kopecks": 177690,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13482",
+            "base_kopecks": 255400,
+            "discount_bonuses": 766,
+            "payable_kopecks": 178800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-07466",
+            "base_kopecks": 259850,
+            "discount_bonuses": 779,
+            "payable_kopecks": 181950,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01719",
+            "base_kopecks": 272599,
+            "discount_bonuses": 817,
+            "payable_kopecks": 190899,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12839",
+            "base_kopecks": 274000,
+            "discount_bonuses": 822,
+            "payable_kopecks": 191800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12177",
+            "base_kopecks": 275150,
+            "discount_bonuses": 825,
+            "payable_kopecks": 192650,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13691",
+            "base_kopecks": 275600,
+            "discount_bonuses": 826,
+            "payable_kopecks": 193000,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 6,
+            "Avalon": 18,
+            "Bask": 15,
+            "Campus": 17,
+            "Craft": 7,
+            "Demix": 5,
+            "Demix Active": 12,
+            "Forward": 11,
+            "Gralsport": 9,
+            "Haka": 14,
+            "Karrimor": 9,
+            "Merrell": 17,
+            "Nordway": 9,
+            "Nordway Pro": 9,
+            "Outventure": 10,
+            "Regatta": 6,
+            "Rider": 16,
+            "Salomon": 13,
+            "Sportsmaster": 7,
+            "Stels": 8,
+            "Termit": 12,
+            "Torx": 12,
+            "Trek Planet": 9,
+            "Vauhti": 11
+          },
+          "category": {
+            "ОБУВЬ": 262
+          },
+          "color": {
+            "чёрный": 262
+          },
+          "size": {
+            "36": 17,
+            "37": 12,
+            "38": 17,
+            "39": 9,
+            "40": 9,
+            "41": 21,
+            "42": 14,
+            "43": 11,
+            "44": 15,
+            "45": 11,
+            "46": 18,
+            "L": 25,
+            "M": 14,
+            "S": 11,
+            "XL": 7,
+            "XS": 24,
+            "XXL": 13,
+            "onesize": 14
+          },
+          "tag": {
+            "sale": 37,
+            "бег": 54,
+            "вело": 48,
+            "зал": 41,
+            "лыжи": 56,
+            "новинка": 44,
+            "плавание": 54,
+            "трейл": 54,
+            "эко": 43
+          },
+          "price_range": {
+            "r2": 35,
+            "r3": 71,
+            "r4": 156
+          },
+          "has_bonus_discount": {
+            "true": 262
+          },
+          "bonus_eligible": {
+            "true": 262
+          }
+        }
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 1000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "q": "черный кроссовки",
+        "sort": "payable_asc",
+        "page": 1,
+        "per_page": 8
+      },
+      "expected": {
+        "total": 262,
+        "page": 1,
+        "per_page": 8,
+        "sort": "payable_asc",
+        "items": [
+          {
+            "sku": "SKU-06809",
+            "base_kopecks": 252200,
+            "discount_bonuses": 756,
+            "payable_kopecks": 176600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01641",
+            "base_kopecks": 253790,
+            "discount_bonuses": 761,
+            "payable_kopecks": 177690,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13482",
+            "base_kopecks": 255400,
+            "discount_bonuses": 766,
+            "payable_kopecks": 178800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-07466",
+            "base_kopecks": 259850,
+            "discount_bonuses": 779,
+            "payable_kopecks": 181950,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01719",
+            "base_kopecks": 272599,
+            "discount_bonuses": 817,
+            "payable_kopecks": 190899,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12839",
+            "base_kopecks": 274000,
+            "discount_bonuses": 822,
+            "payable_kopecks": 191800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12177",
+            "base_kopecks": 275150,
+            "discount_bonuses": 825,
+            "payable_kopecks": 192650,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13691",
+            "base_kopecks": 275600,
+            "discount_bonuses": 826,
+            "payable_kopecks": 193000,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 6,
+            "Avalon": 18,
+            "Bask": 15,
+            "Campus": 17,
+            "Craft": 7,
+            "Demix": 5,
+            "Demix Active": 12,
+            "Forward": 11,
+            "Gralsport": 9,
+            "Haka": 14,
+            "Karrimor": 9,
+            "Merrell": 17,
+            "Nordway": 9,
+            "Nordway Pro": 9,
+            "Outventure": 10,
+            "Regatta": 6,
+            "Rider": 16,
+            "Salomon": 13,
+            "Sportsmaster": 7,
+            "Stels": 8,
+            "Termit": 12,
+            "Torx": 12,
+            "Trek Planet": 9,
+            "Vauhti": 11
+          },
+          "category": {
+            "ОБУВЬ": 262
+          },
+          "color": {
+            "чёрный": 262
+          },
+          "size": {
+            "36": 17,
+            "37": 12,
+            "38": 17,
+            "39": 9,
+            "40": 9,
+            "41": 21,
+            "42": 14,
+            "43": 11,
+            "44": 15,
+            "45": 11,
+            "46": 18,
+            "L": 25,
+            "M": 14,
+            "S": 11,
+            "XL": 7,
+            "XS": 24,
+            "XXL": 13,
+            "onesize": 14
+          },
+          "tag": {
+            "sale": 37,
+            "бег": 54,
+            "вело": 48,
+            "зал": 41,
+            "лыжи": 56,
+            "новинка": 44,
+            "плавание": 54,
+            "трейл": 54,
+            "эко": 43
+          },
+          "price_range": {
+            "r2": 35,
+            "r3": 71,
+            "r4": 156
+          },
+          "has_bonus_discount": {
+            "true": 262
+          },
+          "bonus_eligible": {
+            "true": 262
+          }
+        }
+      }
+    }
+  ]
+}
