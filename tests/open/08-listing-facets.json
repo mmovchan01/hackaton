@@ -1,0 +1,269 @@
+{
+  "name": "08-listing-facets",
+  "cases": [
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 1000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "filters": {
+          "category": [
+            "ОБУВЬ"
+          ]
+        },
+        "sort": "payable_asc",
+        "page": 1,
+        "per_page": 3
+      },
+      "expected": {
+        "total": 1824,
+        "page": 1,
+        "per_page": 3,
+        "sort": "payable_asc",
+        "items": [
+          {
+            "sku": "SKU-08830",
+            "base_kopecks": 250200,
+            "discount_bonuses": 750,
+            "payable_kopecks": 175200,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-04929",
+            "base_kopecks": 250600,
+            "discount_bonuses": 751,
+            "payable_kopecks": 175500,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-06672",
+            "base_kopecks": 251190,
+            "discount_bonuses": 753,
+            "payable_kopecks": 175890,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 78,
+            "Avalon": 87,
+            "Bask": 91,
+            "Campus": 75,
+            "Craft": 63,
+            "Demix": 60,
+            "Demix Active": 81,
+            "Forward": 78,
+            "Gralsport": 76,
+            "Haka": 75,
+            "Karrimor": 79,
+            "Merrell": 82,
+            "Nordway": 66,
+            "Nordway Pro": 80,
+            "Outventure": 73,
+            "Regatta": 79,
+            "Rider": 69,
+            "Salomon": 78,
+            "Sportsmaster": 71,
+            "Stels": 76,
+            "Termit": 79,
+            "Torx": 71,
+            "Trek Planet": 74,
+            "Vauhti": 83
+          },
+          "category": {
+            "АКСЕССУАРЫ": 1825,
+            "ВЕЛО": 1881,
+            "ЛЫЖИ": 1832,
+            "ОБУВЬ": 1824,
+            "ОДЕЖДА": 1780,
+            "ПЛАВАНИЕ": 1834,
+            "ТРЕНИНГ": 1817,
+            "ТУРИЗМ": 1789
+          },
+          "color": {
+            "бежевый": 266,
+            "белый": 245,
+            "зелёный": 266,
+            "красный": 280,
+            "серый": 237,
+            "синий": 268,
+            "чёрный": 262
+          },
+          "size": {
+            "36": 99,
+            "37": 95,
+            "38": 113,
+            "39": 97,
+            "40": 87,
+            "41": 97,
+            "42": 89,
+            "43": 122,
+            "44": 96,
+            "45": 86,
+            "46": 113,
+            "L": 111,
+            "M": 114,
+            "S": 113,
+            "XL": 84,
+            "XS": 108,
+            "XXL": 83,
+            "onesize": 117
+          },
+          "tag": {
+            "sale": 339,
+            "бег": 319,
+            "вело": 342,
+            "зал": 320,
+            "лыжи": 337,
+            "новинка": 325,
+            "плавание": 335,
+            "трейл": 372,
+            "эко": 316
+          },
+          "price_range": {
+            "r2": 208,
+            "r3": 475,
+            "r4": 1141
+          },
+          "has_bonus_discount": {
+            "true": 1824
+          },
+          "bonus_eligible": {
+            "true": 1824
+          }
+        }
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 1000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "sort": "payable_asc",
+        "page": 1,
+        "per_page": 1
+      },
+      "expected": {
+        "total": 14582,
+        "page": 1,
+        "per_page": 1,
+        "sort": "payable_asc",
+        "items": [
+          {
+            "sku": "SKU-10832",
+            "base_kopecks": 30300,
+            "discount_bonuses": 90,
+            "payable_kopecks": 21300,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 574,
+            "Avalon": 620,
+            "Bask": 617,
+            "Campus": 638,
+            "Craft": 581,
+            "Demix": 578,
+            "Demix Active": 614,
+            "Forward": 599,
+            "Gralsport": 628,
+            "Haka": 629,
+            "Karrimor": 611,
+            "Merrell": 584,
+            "Nordway": 586,
+            "Nordway Pro": 648,
+            "Outventure": 575,
+            "Regatta": 617,
+            "Rider": 617,
+            "Salomon": 549,
+            "Sportsmaster": 666,
+            "Stels": 620,
+            "Termit": 593,
+            "Torx": 610,
+            "Trek Planet": 585,
+            "Vauhti": 643
+          },
+          "category": {
+            "АКСЕССУАРЫ": 1825,
+            "ВЕЛО": 1881,
+            "ЛЫЖИ": 1832,
+            "ОБУВЬ": 1824,
+            "ОДЕЖДА": 1780,
+            "ПЛАВАНИЕ": 1834,
+            "ТРЕНИНГ": 1817,
+            "ТУРИЗМ": 1789
+          },
+          "color": {
+            "бежевый": 2125,
+            "белый": 2055,
+            "зелёный": 2072,
+            "красный": 2113,
+            "серый": 2052,
+            "синий": 2092,
+            "чёрный": 2073
+          },
+          "size": {
+            "36": 829,
+            "37": 830,
+            "38": 804,
+            "39": 825,
+            "40": 769,
+            "41": 791,
+            "42": 803,
+            "43": 833,
+            "44": 797,
+            "45": 867,
+            "46": 840,
+            "L": 830,
+            "M": 830,
+            "S": 790,
+            "XL": 734,
+            "XS": 810,
+            "XXL": 809,
+            "onesize": 791
+          },
+          "tag": {
+            "sale": 2670,
+            "бег": 2585,
+            "вело": 2690,
+            "зал": 2651,
+            "лыжи": 2586,
+            "новинка": 2614,
+            "плавание": 2617,
+            "трейл": 2588,
+            "эко": 2645
+          },
+          "price_range": {
+            "r1": 1076,
+            "r2": 2905,
+            "r3": 2773,
+            "r4": 7828
+          },
+          "has_bonus_discount": {
+            "true": 14582
+          },
+          "bonus_eligible": {
+            "true": 14582
+          }
+        }
+      }
+    }
+  ]
+}

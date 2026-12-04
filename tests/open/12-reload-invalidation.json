@@ -1,0 +1,164 @@
+{
+  "name": "12-reload-invalidation",
+  "restore": true,
+  "cases": [
+    {
+      "reload": {
+        "dataset_version": "tiny-1",
+        "catalog": [
+          {
+            "sku": "T-1",
+            "title": "Куртка Demix Тёплый чёрный",
+            "price_kopecks": 100000,
+            "brand": "Demix",
+            "category": "ОДЕЖДА",
+            "color": "чёрный",
+            "size": "M",
+            "tags": [
+              "sale"
+            ],
+            "popularity": 10,
+            "active": true
+          },
+          {
+            "sku": "T-2",
+            "title": "Кроссовки Demix Лёгкий зелёный",
+            "price_kopecks": 50000,
+            "brand": "Demix",
+            "category": "ОБУВЬ",
+            "color": "зелёный",
+            "size": "42",
+            "tags": [],
+            "popularity": 5,
+            "active": true
+          }
+        ],
+        "promos": [
+          {
+            "id": "P-G",
+            "name": "Общие",
+            "condition": "",
+            "issue_condition": "",
+            "window_from": "2026-01-01T00:00:00+03:00",
+            "window_to": "2027-12-31T23:59:59+03:00"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "product",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "sku": "T-1",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-G",
+            "remaining_bonuses": 5000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "sku": "T-1",
+        "base_kopecks": 100000,
+        "qty": 1,
+        "cap_bonuses": 300,
+        "discount_bonuses": 300,
+        "payable_kopecks": 70000,
+        "allocation": [
+          {
+            "accrual_id": "N1",
+            "bonuses": 300
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "CAP_REACHED"
+          }
+        ]
+      }
+    },
+    {
+      "reload": {
+        "dataset_version": "tiny-2",
+        "catalog": [
+          {
+            "sku": "T-1",
+            "title": "Куртка Demix Тёплый чёрный",
+            "price_kopecks": 150000,
+            "brand": "Demix",
+            "category": "ОДЕЖДА",
+            "color": "чёрный",
+            "size": "M",
+            "tags": [
+              "sale"
+            ],
+            "popularity": 10,
+            "active": true
+          },
+          {
+            "sku": "T-2",
+            "title": "Кроссовки Demix Лёгкий зелёный",
+            "price_kopecks": 50000,
+            "brand": "Demix",
+            "category": "ОБУВЬ",
+            "color": "зелёный",
+            "size": "42",
+            "tags": [],
+            "popularity": 5,
+            "active": true
+          }
+        ],
+        "promos": [
+          {
+            "id": "P-G",
+            "name": "Общие",
+            "condition": "",
+            "issue_condition": "",
+            "window_from": "2026-01-01T00:00:00+03:00",
+            "window_to": "2027-12-31T23:59:59+03:00"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "product",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "sku": "T-1",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-G",
+            "remaining_bonuses": 5000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "sku": "T-1",
+        "base_kopecks": 150000,
+        "qty": 1,
+        "cap_bonuses": 450,
+        "discount_bonuses": 450,
+        "payable_kopecks": 105000,
+        "allocation": [
+          {
+            "accrual_id": "N1",
+            "bonuses": 450
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "CAP_REACHED"
+          }
+        ]
+      }
+    }
+  ]
+}
