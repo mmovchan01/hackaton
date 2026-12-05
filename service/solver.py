@@ -260,8 +260,8 @@ class Solver:
     # --- корзина -----------------------------------------------------------
 
     def cart(self, payload: dict) -> dict:
-        parse_time(payload.get("at"), "at")
-        self.accruals(payload.get("accruals"))
+        at = parse_time(payload.get("at"), "at")
+        accruals = self.accruals(payload.get("accruals"))
         raw_positions = payload.get("positions")
         if not isinstance(raw_positions, list) or not raw_positions:
             raise bad("bad_quantity", "positions", "корзина не может быть пустой")
@@ -295,6 +295,57 @@ class Solver:
                 "payable_kopecks": cost,
                 "spends": [],
             })
+        # Начисления, действующие по времени, и подходящие для них позиции.
+        eligible_accruals = []
+
+        for accrual in accruals:
+            # Если бонусов нет, распределять нечего.
+            if accrual["remaining_bonuses"] == 0:
+                continue
+
+            # Находим акцию, связанную с начислением.
+            promo = self.dataset.promos[accrual["promo_id"]]
+
+            # Преобразуем даты из строк в объекты времени.
+            expires_at = parse_time(accrual["expires_at"], "expires_at")
+            window_from = parse_time(promo["window_from"], "window_from")
+            window_to = parse_time(promo["window_to"], "window_to")
+
+            # Не используем бонусы, если они сгорели.
+            if at > expires_at:
+                continue
+
+            # Не используем бонусы, если акция сейчас не действует.
+            if not (window_from <= at <= window_to):
+                continue
+
+            # Разбираем условие акции.
+            condition = dsl.parse(promo["condition"])
+
+            # Номера позиций корзины, к которым подходит начисление.
+            eligible_positions = []
+
+            for index, position in enumerate(positions):
+                # Находим данные товара в каталоге.
+                row = self.dataset.rows[self.dataset.index[position["sku"]]]
+
+                product_context = {
+                    "ТОВАР.Цена": row.get("price_kopecks"),
+                    "ТОВАР.Бренд": row.get("brand"),
+                    "ТОВАР.Категория": row.get("category"),
+                    "ТОВАР.Цвет": row.get("color"),
+                    "ТОВАР.Размер": row.get("size"),
+                    "ТОВАР.Популярность": row.get("popularity"),
+                }
+
+                # Пустое условие — общие бонусы, подходящие всем товарам.
+                if condition is None or dsl.evaluate(condition, product_context):
+                    eligible_positions.append(index)
+
+            eligible_accruals.append({
+                "accrual": accrual,
+                "position_indexes": eligible_positions,
+            })            
         return {
             "dataset_version": self.dataset.version,
             "positions": positions,
