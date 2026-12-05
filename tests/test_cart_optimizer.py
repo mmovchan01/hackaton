@@ -1,7 +1,7 @@
 import unittest
 
 from service.cart_optimizer import distribute
-
+from oracle import best_score
 
 class CartOptimizerTests(unittest.TestCase):
     def test_common_balance_is_not_spent_twice(self):
@@ -117,6 +117,84 @@ class CartOptimizerTests(unittest.TestCase):
 
         self.assertEqual(result[0][0], 0)
         self.assertEqual(result[1][0], 1)
+
+    def test_matches_brute_force_on_small_examples(self):
+        examples = [
+            {
+                "caps": [1, 1],
+                "balances": [1, 1],
+                "allowed": [[0, 1], [0]],
+                "priorities": [
+                    (0, "2027-01-01", "A"),
+                    (1, "2027-02-01", "B"),
+                ],
+            },
+            {
+                "caps": [2, 1],
+                "balances": [2, 1],
+                "allowed": [[0, 1], [0]],
+                "priorities": [
+                    (1, "2027-01-01", "A"),
+                    (0, "2027-02-01", "B"),
+                ],
+            },
+            {
+                "caps": [1, 2],
+                "balances": [1, 2],
+                "allowed": [[1], [0, 1]],
+                "priorities": [
+                    (0, "2027-02-01", "A"),
+                    (0, "2027-01-01", "B"),
+                ],
+            },
+        ]
+
+        for example in examples:
+            with self.subTest(example=example):
+                caps = example["caps"]
+                balances = example["balances"]
+                allowed = example["allowed"]
+                priorities = example["priorities"]
+
+                result = distribute(caps, balances, allowed, priorities)
+
+                # Проверяем ограничения начислений.
+                for j, row in enumerate(result):
+                    self.assertLessEqual(sum(row), balances[j])
+
+                    for i, amount in enumerate(row):
+                        self.assertGreaterEqual(amount, 0)
+                        if i not in allowed[j]:
+                            self.assertEqual(amount, 0)
+
+                # Проверяем лимиты позиций.
+                for i, cap in enumerate(caps):
+                    self.assertLessEqual(
+                        sum(result[j][i] for j in range(len(balances))),
+                        cap,
+                    )
+
+                spent = [sum(row) for row in result]
+                expiry_order = sorted(
+                    range(len(balances)),
+                    key=lambda j: (priorities[j][1], priorities[j][2]),
+                )
+
+                actual_score = (
+                    sum(spent),
+                    sum(
+                        spent[j]
+                        for j in range(len(balances))
+                        if priorities[j][0] == 0
+                    ),
+                    tuple(spent[j] for j in expiry_order),
+                )
+
+                expected_score = best_score(
+                    caps, balances, allowed, priorities
+                )
+
+                self.assertEqual(actual_score, expected_score)
 
 if __name__ == "__main__":
     unittest.main()
