@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from service import dsl
+from service.cart_optimizer import distribute
 
 MAX_PER_PAGE = 48
 MAX_POSITIONS = 50
@@ -345,18 +346,139 @@ class Solver:
             eligible_accruals.append({
                 "accrual": accrual,
                 "position_indexes": eligible_positions,
-            })            
+            })
+
+        # Лимит скидки каждой позиции корзины.
+        caps = [position["cap_bonuses"] for position in positions]
+
+        # Остаток каждого действующего начисления.
+        balances = [
+            item["accrual"]["remaining_bonuses"]
+            for item in eligible_accruals
+        ]
+
+        # К каким позициям подходит каждое начисление.
+        allowed = [
+            item["position_indexes"]
+            for item in eligible_accruals
+        ]
+
+        # Приоритет каждого начисления.
+        priorities = []
+
+        for item in eligible_accruals:
+            accrual = item["accrual"]
+            promo = self.dataset.promos[accrual["promo_id"]]
+
+            # 0 — акционное начисление, 1 — общее.
+            bonus_type = 0 if promo["condition"].strip() else 1
+
+            priorities.append((
+                bonus_type,
+                parse_time(accrual["expires_at"], "expires_at"),
+                accrual["id"],
+            ))
+
+        # result[j][i] — сколько бонусов начисления j
+        # списано на позицию i.
+        result = distribute(caps, balances, allowed, priorities)
+
+        # Запоминаем, сколько списано с каждого начисления.
+        spent_by_id = {accrual["id"]: 0 for accrual in accruals}
+
+        for j, item in enumerate(eligible_accruals):
+            accrual = item["accrual"]
+
+            for i, spent in enumerate(result[j]):
+                if spent == 0:
+                    continue
+
+                positions[i]["discount_bonuses"] += spent
+                positions[i]["spends"].append({
+                    "accrual_id": accrual["id"],
+                    "bonuses": spent,
+                })
+                spent_by_id[accrual["id"]] += spent
+
+        # Обновляем цену каждой позиции.
+        # Списания в каждой позиции сортируются по сроку и ID.
+        accrual_by_id = {accrual["id"]: accrual for accrual in accruals}
+
+        for position in positions:
+            position["payable_kopecks"] = (
+                position["cost_kopecks"]
+                - 100 * position["discount_bonuses"]
+            )
+
+            position["spends"].sort(
+                key=lambda spend: (
+                    parse_time(
+                        accrual_by_id[spend["accrual_id"]]["expires_at"],
+                        "expires_at",
+                    ),
+                    spend["accrual_id"],
+                )
+            )
+
+        total_discount = sum(
+            position["discount_bonuses"] for position in positions
+        )
+        total_payable = total_cost - 100 * total_discount
+
+        # Для каждого действующего начисления запоминаем,
+        # к каким позициям оно подходит.
+        allowed_by_id = {
+            item["accrual"]["id"]: item["position_indexes"]
+            for item in eligible_accruals
+        }
+
+        remainders = []
+        reasons = []
+
+        # Сортируем по ID, как требует контракт.
+        for accrual in sorted(accruals, key=lambda item: item["id"]):
+            accrual_id = accrual["id"]
+            before = accrual["remaining_bonuses"]
+            after = before - spent_by_id[accrual_id]
+
+            remainders.append({
+                "accrual_id": accrual_id,
+                "before": before,
+                "after": after,
+            })
+
+            # Если остатка нет, причину указывать не нужно.
+            if after == 0:
+                continue
+
+            promo = self.dataset.promos[accrual["promo_id"]]
+            expires_at = parse_time(accrual["expires_at"], "expires_at")
+            window_from = parse_time(promo["window_from"], "window_from")
+            window_to = parse_time(promo["window_to"], "window_to")
+
+            # Причины проверяем строго в порядке из case.md.
+            if at > expires_at:
+                code = "EXPIRED"
+            elif not (window_from <= at <= window_to):
+                code = "WINDOW_CLOSED"
+            elif not allowed_by_id.get(accrual_id):
+                code = "NOT_APPLICABLE"
+            else:
+                code = "CAP_REACHED"
+
+            reasons.append({
+                "accrual_id": accrual_id,
+                "code": code,
+            })
+
         return {
             "dataset_version": self.dataset.version,
             "positions": positions,
             "total_cost_kopecks": total_cost,
-            "total_discount_bonuses": 0,
-            "total_payable_kopecks": total_cost,
-            "remainders": [{"accrual_id": row["id"], "before": row["remaining_bonuses"],
-                            "after": row["remaining_bonuses"]}
-                           for row in sorted(payload.get("accruals") or [],
-                                             key=lambda row: row["id"])],
-            "reasons": [],
+            "total_discount_bonuses": total_discount,
+            "total_payable_kopecks": total_payable,
+            "remainders": remainders,
+            "reasons": reasons,
         }
 
     # --- листинг -----------------------------------------------------------
