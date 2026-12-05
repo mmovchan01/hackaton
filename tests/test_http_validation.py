@@ -78,6 +78,57 @@ class HttpValidationTests(unittest.TestCase):
                 finally:
                     connection.close()
 
+    def test_invalid_promo_id_returns_400(self):
+        accrual = {
+            "id": "N1",
+            "promo_id": [],
+            "remaining_bonuses": 1,
+            "expires_at": "2027-01-01T00:00:00+00:00",
+        }
+
+        requests = [
+            (
+                "/v1/product",
+                {
+                    "at": "2026-06-01T12:00:00+00:00",
+                    "sku": "SKU-1",
+                    "accruals": [accrual],
+                },
+            ),
+            (
+                "/v1/cart",
+                {
+                    "at": "2026-06-01T12:00:00+00:00",
+                    "positions": [{"sku": "SKU-1", "qty": 1}],
+                    "accruals": [accrual],
+                },
+            ),
+        ]
+
+        for path, body in requests:
+            with self.subTest(path=path):
+                connection = http.client.HTTPConnection(
+                    "127.0.0.1",
+                    self.server.server_port,
+                    timeout=5,
+                )
+
+                try:
+                    connection.request(
+                        "POST",
+                        path,
+                        body=json.dumps(body),
+                        headers={"Content-Type": "application/json"},
+                    )
+
+                    response = connection.getresponse()
+                    status = response.status
+                    result = json.loads(response.read())
+
+                    self.assertEqual(status, 400)
+                    self.assertEqual(result["error"]["code"], "bad_accruals")
+                finally:
+                    connection.close()
 
 if __name__ == "__main__":
     unittest.main()
