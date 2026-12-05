@@ -189,6 +189,7 @@ class Solver:
                     "accrual_id": accrual["id"],
                     "code": "WINDOW_CLOSED",
                 })
+                continue
             # Разбираем условие применимости акции.
             condition = dsl.parse(promo["condition"])
 
@@ -203,7 +204,46 @@ class Solver:
 
             # Начисление прошло проверку сроков и подходит товару.
             active_accruals.append(accrual)
-    
+        active_accruals.sort(
+            key=lambda accrual: (
+                not bool(self.dataset.promos[accrual["promo_id"]]["condition"].strip()),
+                parse_time(accrual["expires_at"], "expires_at"),
+                accrual["id"],
+            )
+        )
+        # Сколько бонусов уже списали.
+        discount = 0
+
+        # Из каких начислений и сколько списали.
+        allocation = []
+
+        for accrual in active_accruals:
+            remaining = accrual["remaining_bonuses"]
+
+            # Сколько ещё можно списать до достижения лимита товара.
+            available_cap = cap - discount
+
+            # Нельзя списать больше остатка или больше оставшегося лимита.
+            spent = min(remaining, available_cap)
+
+            if spent > 0:
+                allocation.append({
+                    "accrual_id": accrual["id"],
+                    "bonuses": spent,
+                })
+                discount += spent
+
+            # Если бонусы остались, значит лимит товара достигнут.
+            if spent < remaining:
+                reasons.append({
+                    "accrual_id": accrual["id"],
+                    "code": "CAP_REACHED",
+                })
+
+        payable = price - discount * 100
+
+        # По условию причины возвращаются по возрастанию ID начисления.
+        reasons.sort(key=lambda reason: reason["accrual_id"])
         # TODO: применить бонусы по case.md §5.1 и вернуть allocation/reasons
         return {
             "dataset_version": self.dataset.version,
@@ -211,10 +251,10 @@ class Solver:
             "base_kopecks": price,
             "qty": 1,
             "cap_bonuses": cap,
-            "discount_bonuses": 0,
-            "payable_kopecks": price,
-            "allocation": [],
-            "reasons": [],
+            "discount_bonuses": discount,
+            "payable_kopecks": payable,
+            "allocation": allocation,
+            "reasons": reasons,
         }
 
     # --- корзина -----------------------------------------------------------
