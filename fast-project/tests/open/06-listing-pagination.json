@@ -1,0 +1,573 @@
+{
+  "name": "06-listing-pagination",
+  "cases": [
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 5000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "sort": "popularity_desc",
+        "page": 1,
+        "per_page": 24
+      },
+      "expected": {
+        "total": 14582,
+        "page": 1,
+        "per_page": 24,
+        "sort": "popularity_desc",
+        "items": [
+          {
+            "sku": "SKU-00652",
+            "base_kopecks": 4224600,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 3724600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01624",
+            "base_kopecks": 288950,
+            "discount_bonuses": 866,
+            "payable_kopecks": 202350,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02057",
+            "base_kopecks": 170000,
+            "discount_bonuses": 510,
+            "payable_kopecks": 119000,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02783",
+            "base_kopecks": 228850,
+            "discount_bonuses": 686,
+            "payable_kopecks": 160250,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-03257",
+            "base_kopecks": 335800,
+            "discount_bonuses": 1007,
+            "payable_kopecks": 235100,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-03380",
+            "base_kopecks": 1745500,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 1245500,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-04436",
+            "base_kopecks": 378000,
+            "discount_bonuses": 1134,
+            "payable_kopecks": 264600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-04555",
+            "base_kopecks": 5838500,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 5338500,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-05755",
+            "base_kopecks": 3896290,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 3396290,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-08228",
+            "base_kopecks": 1862600,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 1362600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-08844",
+            "base_kopecks": 205190,
+            "discount_bonuses": 615,
+            "payable_kopecks": 143690,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-09443",
+            "base_kopecks": 988500,
+            "discount_bonuses": 2965,
+            "payable_kopecks": 692000,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-09998",
+            "base_kopecks": 3371890,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 2871890,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-11397",
+            "base_kopecks": 818000,
+            "discount_bonuses": 2454,
+            "payable_kopecks": 572600,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12081",
+            "base_kopecks": 6995499,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 6495499,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12310",
+            "base_kopecks": 1031050,
+            "discount_bonuses": 3093,
+            "payable_kopecks": 721750,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-13091",
+            "base_kopecks": 1419699,
+            "discount_bonuses": 4259,
+            "payable_kopecks": 993799,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-14380",
+            "base_kopecks": 559600,
+            "discount_bonuses": 1678,
+            "payable_kopecks": 391800,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-14774",
+            "base_kopecks": 522890,
+            "discount_bonuses": 1568,
+            "payable_kopecks": 366090,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01217",
+            "base_kopecks": 3518900,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 3018900,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01806",
+            "base_kopecks": 408900,
+            "discount_bonuses": 1226,
+            "payable_kopecks": 286300,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02206",
+            "base_kopecks": 1282990,
+            "discount_bonuses": 3848,
+            "payable_kopecks": 898190,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-04625",
+            "base_kopecks": 911250,
+            "discount_bonuses": 2733,
+            "payable_kopecks": 637950,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-08161",
+            "base_kopecks": 1137899,
+            "discount_bonuses": 3413,
+            "payable_kopecks": 796599,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 574,
+            "Avalon": 620,
+            "Bask": 617,
+            "Campus": 638,
+            "Craft": 581,
+            "Demix": 578,
+            "Demix Active": 614,
+            "Forward": 599,
+            "Gralsport": 628,
+            "Haka": 629,
+            "Karrimor": 611,
+            "Merrell": 584,
+            "Nordway": 586,
+            "Nordway Pro": 648,
+            "Outventure": 575,
+            "Regatta": 617,
+            "Rider": 617,
+            "Salomon": 549,
+            "Sportsmaster": 666,
+            "Stels": 620,
+            "Termit": 593,
+            "Torx": 610,
+            "Trek Planet": 585,
+            "Vauhti": 643
+          },
+          "category": {
+            "АКСЕССУАРЫ": 1825,
+            "ВЕЛО": 1881,
+            "ЛЫЖИ": 1832,
+            "ОБУВЬ": 1824,
+            "ОДЕЖДА": 1780,
+            "ПЛАВАНИЕ": 1834,
+            "ТРЕНИНГ": 1817,
+            "ТУРИЗМ": 1789
+          },
+          "color": {
+            "бежевый": 2125,
+            "белый": 2055,
+            "зелёный": 2072,
+            "красный": 2113,
+            "серый": 2052,
+            "синий": 2092,
+            "чёрный": 2073
+          },
+          "size": {
+            "36": 829,
+            "37": 830,
+            "38": 804,
+            "39": 825,
+            "40": 769,
+            "41": 791,
+            "42": 803,
+            "43": 833,
+            "44": 797,
+            "45": 867,
+            "46": 840,
+            "L": 830,
+            "M": 830,
+            "S": 790,
+            "XL": 734,
+            "XS": 810,
+            "XXL": 809,
+            "onesize": 791
+          },
+          "tag": {
+            "sale": 2670,
+            "бег": 2585,
+            "вело": 2690,
+            "зал": 2651,
+            "лыжи": 2586,
+            "новинка": 2614,
+            "плавание": 2617,
+            "трейл": 2588,
+            "эко": 2645
+          },
+          "price_range": {
+            "r1": 1076,
+            "r2": 3006,
+            "r3": 3477,
+            "r4": 7023
+          },
+          "has_bonus_discount": {
+            "true": 14582
+          },
+          "bonus_eligible": {
+            "true": 14582
+          }
+        }
+      }
+    },
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 5000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "sort": "popularity_desc",
+        "page": 2,
+        "per_page": 24
+      },
+      "expected": {
+        "total": 14582,
+        "page": 2,
+        "per_page": 24,
+        "sort": "popularity_desc",
+        "items": [
+          {
+            "sku": "SKU-09105",
+            "base_kopecks": 389200,
+            "discount_bonuses": 1167,
+            "payable_kopecks": 272500,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-09355",
+            "base_kopecks": 846199,
+            "discount_bonuses": 2538,
+            "payable_kopecks": 592399,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-10557",
+            "base_kopecks": 654490,
+            "discount_bonuses": 1963,
+            "payable_kopecks": 458190,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-11366",
+            "base_kopecks": 793350,
+            "discount_bonuses": 2380,
+            "payable_kopecks": 555350,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12916",
+            "base_kopecks": 336390,
+            "discount_bonuses": 1009,
+            "payable_kopecks": 235490,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-14663",
+            "base_kopecks": 1360050,
+            "discount_bonuses": 4080,
+            "payable_kopecks": 952050,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-14667",
+            "base_kopecks": 1028790,
+            "discount_bonuses": 3086,
+            "payable_kopecks": 720190,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-14858",
+            "base_kopecks": 683550,
+            "discount_bonuses": 2050,
+            "payable_kopecks": 478550,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01114",
+            "base_kopecks": 5284350,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 4784350,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02202",
+            "base_kopecks": 515550,
+            "discount_bonuses": 1546,
+            "payable_kopecks": 360950,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02434",
+            "base_kopecks": 1646300,
+            "discount_bonuses": 4938,
+            "payable_kopecks": 1152500,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-03278",
+            "base_kopecks": 2661400,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 2161400,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-03843",
+            "base_kopecks": 243250,
+            "discount_bonuses": 729,
+            "payable_kopecks": 170350,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-04025",
+            "base_kopecks": 344999,
+            "discount_bonuses": 1034,
+            "payable_kopecks": 241599,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-06088",
+            "base_kopecks": 965650,
+            "discount_bonuses": 2896,
+            "payable_kopecks": 676050,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-06185",
+            "base_kopecks": 3430700,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 2930700,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-07909",
+            "base_kopecks": 1533490,
+            "discount_bonuses": 4600,
+            "payable_kopecks": 1073490,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-09179",
+            "base_kopecks": 859900,
+            "discount_bonuses": 2579,
+            "payable_kopecks": 602000,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-09514",
+            "base_kopecks": 1733400,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 1233400,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-10090",
+            "base_kopecks": 664099,
+            "discount_bonuses": 1992,
+            "payable_kopecks": 464899,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-12844",
+            "base_kopecks": 2353790,
+            "discount_bonuses": 5000,
+            "payable_kopecks": 1853790,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01282",
+            "base_kopecks": 343390,
+            "discount_bonuses": 1030,
+            "payable_kopecks": 240390,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02500",
+            "base_kopecks": 1284190,
+            "discount_bonuses": 3852,
+            "payable_kopecks": 898990,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-02539",
+            "base_kopecks": 487199,
+            "discount_bonuses": 1461,
+            "payable_kopecks": 341099,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 574,
+            "Avalon": 620,
+            "Bask": 617,
+            "Campus": 638,
+            "Craft": 581,
+            "Demix": 578,
+            "Demix Active": 614,
+            "Forward": 599,
+            "Gralsport": 628,
+            "Haka": 629,
+            "Karrimor": 611,
+            "Merrell": 584,
+            "Nordway": 586,
+            "Nordway Pro": 648,
+            "Outventure": 575,
+            "Regatta": 617,
+            "Rider": 617,
+            "Salomon": 549,
+            "Sportsmaster": 666,
+            "Stels": 620,
+            "Termit": 593,
+            "Torx": 610,
+            "Trek Planet": 585,
+            "Vauhti": 643
+          },
+          "category": {
+            "АКСЕССУАРЫ": 1825,
+            "ВЕЛО": 1881,
+            "ЛЫЖИ": 1832,
+            "ОБУВЬ": 1824,
+            "ОДЕЖДА": 1780,
+            "ПЛАВАНИЕ": 1834,
+            "ТРЕНИНГ": 1817,
+            "ТУРИЗМ": 1789
+          },
+          "color": {
+            "бежевый": 2125,
+            "белый": 2055,
+            "зелёный": 2072,
+            "красный": 2113,
+            "серый": 2052,
+            "синий": 2092,
+            "чёрный": 2073
+          },
+          "size": {
+            "36": 829,
+            "37": 830,
+            "38": 804,
+            "39": 825,
+            "40": 769,
+            "41": 791,
+            "42": 803,
+            "43": 833,
+            "44": 797,
+            "45": 867,
+            "46": 840,
+            "L": 830,
+            "M": 830,
+            "S": 790,
+            "XL": 734,
+            "XS": 810,
+            "XXL": 809,
+            "onesize": 791
+          },
+          "tag": {
+            "sale": 2670,
+            "бег": 2585,
+            "вело": 2690,
+            "зал": 2651,
+            "лыжи": 2586,
+            "новинка": 2614,
+            "плавание": 2617,
+            "трейл": 2588,
+            "эко": 2645
+          },
+          "price_range": {
+            "r1": 1076,
+            "r2": 3006,
+            "r3": 3477,
+            "r4": 7023
+          },
+          "has_bonus_discount": {
+            "true": 14582
+          },
+          "bonus_eligible": {
+            "true": 14582
+          }
+        }
+      }
+    }
+  ]
+}
