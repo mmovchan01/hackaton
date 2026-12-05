@@ -1,8 +1,7 @@
 import threading
 import unittest
 
-from service.solver import Dataset, Solver
-
+from service.solver import ApiError, Dataset, Solver
 
 def make_dataset(version, price):
     """Создать маленький датасет с одним товаром и одной акцией."""
@@ -179,6 +178,28 @@ class ReloadConsistencyTests(unittest.TestCase):
                 ("old", 10000),
                 ("new", 20000),
             },
+        )
+
+    def test_invalid_reload_keeps_previous_dataset(self):
+        # Загружаем исходный корректный датасет.
+        solver = Solver(Dataset(make_dataset("old", 10000)))
+
+        # Создаём новую версию с неправильной датой акции.
+        invalid_dataset = make_dataset("new", 20000)
+        invalid_dataset["promos"][0]["window_from"] = "неверная дата"
+
+        # reload должен сообщить об ошибке датасета.
+        with self.assertRaises(ApiError) as caught:
+            solver.reload(invalid_dataset)
+
+        self.assertEqual(caught.exception.status, 400)
+        self.assertEqual(caught.exception.code, "bad_dataset")
+
+        # После ошибки прежний датасет должен остаться активным.
+        self.assertEqual(solver.health()["dataset_version"], "old")
+        self.assertEqual(
+            solver.dataset.rows[solver.dataset.index["SKU-1"]]["price_kopecks"],
+            10000,
         )
 
 if __name__ == "__main__":

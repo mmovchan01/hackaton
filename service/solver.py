@@ -180,7 +180,12 @@ class Solver:
 
     def reload(self, raw: dict) -> dict:
         # Новый Dataset строит собственные AST и матрицу. Старые данные не переиспользуются.
-        dataset = Dataset(raw)
+        try:
+            dataset = Dataset(raw)
+        except ApiError as exc:
+            if exc.code == "bad_time":
+                raise bad("bad_dataset", exc.field, exc.message) from exc
+            raise
         self.dataset = dataset
         return {
             "dataset_version": dataset.version,
