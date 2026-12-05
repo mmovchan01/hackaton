@@ -1,7 +1,9 @@
 import unittest
+import random
 
 from service.cart_optimizer import distribute
 from oracle import best_score
+
 
 class CartOptimizerTests(unittest.TestCase):
     def test_common_balance_is_not_spent_twice(self):
@@ -195,6 +197,126 @@ class CartOptimizerTests(unittest.TestCase):
                 )
 
                 self.assertEqual(actual_score, expected_score)
+    def test_matches_brute_force_on_generated_examples(self):
+        # Фиксированное значение делает проверку воспроизводимой:
+        # при каждом запуске получаются одинаковые примеры.
+        generator = random.Random(42)
 
+        for case_number in range(250):
+            # От 1 до 3 товаров и начислений.
+            position_count = generator.randint(1, 3)
+            accrual_count = generator.randint(1, 3)
+
+            # Маленькие лимиты и остатки: от 0 до 2 бонусов.
+            # Это нужно, чтобы полный перебор работал быстро.
+            caps = [
+                generator.randint(0, 2)
+                for _ in range(position_count)
+            ]
+
+            balances = [
+                generator.randint(0, 2)
+                for _ in range(accrual_count)
+            ]
+
+            # Для каждого начисления случайно выбираем,
+            # каким позициям оно подходит.
+            allowed = []
+
+            for _ in range(accrual_count):
+                position_indexes = [
+                    i
+                    for i in range(position_count)
+                    if generator.choice([True, False])
+                ]
+                allowed.append(position_indexes)
+
+            # Для простоты теста все даты в одном часовом поясе.
+            # ID уникальны, даже если сроки совпадают.
+            priorities = []
+
+            for j in range(accrual_count):
+                bonus_type = generator.choice([0, 1])
+                expiry_day = generator.randint(1, 3)
+                accrual_id = f"N{j}"
+
+                priorities.append((
+                    bonus_type,
+                    f"2027-01-0{expiry_day}",
+                    accrual_id,
+                ))
+
+            # Если проверка упадёт, subTest покажет данные
+            # конкретного примера.
+            with self.subTest(
+                case=case_number,
+                caps=caps,
+                balances=balances,
+                allowed=allowed,
+                priorities=priorities,
+            ):
+                result = distribute(caps, balances, allowed, priorities)
+
+                # Проверяем размер таблицы.
+                self.assertEqual(len(result), accrual_count)
+
+                for j, row in enumerate(result):
+                    self.assertEqual(len(row), position_count)
+
+                    # Начисление нельзя потратить сверх остатка.
+                    self.assertLessEqual(sum(row), balances[j])
+
+                    for i, amount in enumerate(row):
+                        # Бонусы должны быть неотрицательными целыми.
+                        self.assertIsInstance(amount, int)
+                        self.assertGreaterEqual(amount, 0)
+
+                        # На неподходящий товар списывать нельзя.
+                        if i not in allowed[j]:
+                            self.assertEqual(amount, 0)
+
+                # Проверяем лимит каждой позиции.
+                for i, cap in enumerate(caps):
+                    position_spent = sum(
+                        result[j][i]
+                        for j in range(accrual_count)
+                    )
+                    self.assertLessEqual(position_spent, cap)
+
+                # Сколько всего списано с каждого начисления.
+                spent = [sum(row) for row in result]
+
+                # Порядок начислений по сроку и ID.
+                expiry_order = sorted(
+                    range(accrual_count),
+                    key=lambda j: (
+                        priorities[j][1],
+                        priorities[j][2],
+                    ),
+                )
+
+                # Оцениваем результат основного алгоритма:
+                # 1. общая скидка;
+                # 2. сумма акционных бонусов;
+                # 3. списания в порядке срока и ID.
+                actual_score = (
+                    sum(spent),
+                    sum(
+                        spent[j]
+                        for j in range(accrual_count)
+                        if priorities[j][0] == 0
+                    ),
+                    tuple(spent[j] for j in expiry_order),
+                )
+
+                # Получаем лучший результат полным перебором.
+                expected_score = best_score(
+                    caps,
+                    balances,
+                    allowed,
+                    priorities,
+                )
+
+                self.assertEqual(actual_score, expected_score)
 if __name__ == "__main__":
     unittest.main()
