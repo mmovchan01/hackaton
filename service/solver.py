@@ -332,8 +332,9 @@ class Solver:
     # --- корзина -----------------------------------------------------------
 
     def cart(self, payload: dict) -> dict:
+        dataset = self.dataset    
         at = parse_time(payload.get("at"), "at")
-        accruals = self.accruals(payload.get("accruals"))
+        accruals = self.accruals(payload.get("accruals"), dataset)
 
         raw_positions = payload.get("positions")
         if not isinstance(raw_positions, list) or not raw_positions:
@@ -346,10 +347,10 @@ class Solver:
                 raise bad("bad_quantity", field, "позиция должна быть объектом")
 
             sku = row.get("sku")
-            if not isinstance(sku, str) or sku not in self.dataset.index:
+            if not isinstance(sku, str) or sku not in dataset.index:
                 raise bad("unknown_sku", f"{field}.sku", f"нет товара {sku!r}")
 
-            if not self.dataset.rows[self.dataset.index[sku]].get("active", True):
+            if not dataset.rows[dataset.index[sku]].get("active", True):
                 raise bad("unknown_sku", f"{field}.sku", f"товар {sku!r} неактивен")
 
             qty = row.get("qty")
@@ -364,7 +365,7 @@ class Solver:
         positions = []
         total_cost = 0
         for sku in sorted(merged):
-            row = self.dataset.rows[self.dataset.index[sku]]
+            row = dataset.rows[dataset.index[sku]]
             cost = int(row["price_kopecks"]) * merged[sku]
             total_cost += cost
             positions.append({
@@ -382,7 +383,7 @@ class Solver:
             if accrual["remaining_bonuses"] == 0:
                 continue
 
-            promo = self.dataset.promos[accrual["promo_id"]]
+            promo = dataset.promos[accrual["promo_id"]]
             expires_at = parse_time(accrual["expires_at"], "expires_at")
             window_from = parse_time(promo["window_from"], "window_from")
             window_to = parse_time(promo["window_to"], "window_to")
@@ -393,7 +394,7 @@ class Solver:
             eligible_positions = [
                 index
                 for index, position in enumerate(positions)
-                if self.dataset.is_applicable(accrual["promo_id"], position["sku"])
+                if dataset.is_applicable(accrual["promo_id"], position["sku"])
             ]
 
             eligible_accruals.append({
@@ -415,7 +416,7 @@ class Solver:
         for item in eligible_accruals:
             accrual = item["accrual"]
             promo_id = accrual["promo_id"]
-            bonus_type = 1 if self.dataset.conditions[promo_id] is None else 0
+            bonus_type = 1 if dataset.conditions[promo_id] is None else 0
             priorities.append((
                 bonus_type,
                 parse_time(accrual["expires_at"], "expires_at"),
@@ -479,7 +480,7 @@ class Solver:
             if after == 0:
                 continue
 
-            promo = self.dataset.promos[accrual["promo_id"]]
+            promo = dataset.promos[accrual["promo_id"]]
             expires_at = parse_time(accrual["expires_at"], "expires_at")
             window_from = parse_time(promo["window_from"], "window_from")
             window_to = parse_time(promo["window_to"], "window_to")
@@ -496,7 +497,7 @@ class Solver:
             reasons.append({"accrual_id": accrual_id, "code": code})
 
         return {
-            "dataset_version": self.dataset.version,
+            "dataset_version": dataset.version,
             "positions": positions,
             "total_cost_kopecks": total_cost,
             "total_discount_bonuses": total_discount,
