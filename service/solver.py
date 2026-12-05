@@ -1,23 +1,5 @@
 #!/usr/bin/env python3
-"""Заглушка расчёта кейса 3.
-
-Здесь и только здесь команда пишет ценовую логику. Сейчас сервис отвечает по
-контракту, но скидок не считает: все цены базовые, бонусы не применяются.
-
-План работы (подробности — в `case.md`):
-
-1. Валидация запроса и датасета (частично есть ниже).
-2. Применимость: скомпилировать `promo.condition` через `service.dsl` и один раз
-   на версию датасета посчитать матрицу «акция × SKU» — она не зависит от клиента.
-3. Цена одной позиции: `discount = min(cap, Σ остатков применимых начислений)`,
-   где `cap = (3 × стоимость) // 1000` (case.md, R3 и §5.1).
-4. Корзина: совместный оптимум, поток минимальной стоимости с уровнями 2–3
-   (case.md, §5.3). Для одной позиции формула из п. 3 уже точна.
-5. Листинг: посчитать цены всех подходящих SKU (не только страницы), затем
-   фасеты по цене к оплате, сортировку по `payable` и пагинацию.
-6. `reload` и инвалидация: всё, что посчитано по старому датасету, обязано
-   пересчитаться (case.md, R18).
-"""
+"""Расчёт цен, бонусов, применимости акций и листинга."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -30,6 +12,17 @@ MAX_ACCRUALS = 50
 SORTS = ("payable_asc", "payable_desc", "popularity_desc")
 PRICE_BOUNDS = (100_000, 250_000, 500_000)
 PRICE_RANGES = ("r1", "r2", "r3", "r4")
+FACET_FIELDS = (
+    "brand",
+    "category",
+    "color",
+    "size",
+    "tag",
+    "price_range",
+    "has_bonus_discount",
+    "bonus_eligible",
+)
+ATTRIBUTE_FIELDS = ("brand", "category", "color", "size")
 
 
 class ApiError(Exception):
@@ -65,31 +58,110 @@ def cap_of(cost_kopecks: int) -> int:
     return 3 * cost_kopecks // 1000
 
 
+def normalize_text(value) -> str:
+    return " ".join(str(value or "").lower().replace("ё", "е").split())
+
+
+def price_range_of(payable_kopecks: int) -> str:
+    index = sum(payable_kopecks >= bound for bound in PRICE_BOUNDS)
+    return PRICE_RANGES[index]
+
+
 class Dataset:
+    """Неизменяемые в рамках версии датасета данные и матрица применимости."""
+
     def __init__(self, raw: dict):
         if not isinstance(raw, dict):
             raise bad("bad_dataset", "", "датасет должен быть объектом")
+
         version = raw.get("dataset_version")
         if not isinstance(version, str) or not version:
             raise bad("bad_dataset", "dataset_version", "непустая строка обязательна")
+
         catalog = raw.get("catalog")
         if not isinstance(catalog, list) or not catalog:
             raise bad("bad_dataset", "catalog", "ожидался непустой массив")
+
         promos = raw.get("promos")
         if not isinstance(promos, list):
             raise bad("bad_dataset", "promos", "ожидался массив")
+
         self.version = version
-        self.rows = []
-        self.index = {}
-        self.promos = {promo["id"]: promo for promo in promos}
-        for row in catalog:
+        self.rows: list[dict] = []
+        self.index: dict[str, int] = {}
+        self.promos: dict[str, dict] = {}
+        self.conditions: dict[str, object] = {}
+        self.matrix: dict[str, bytearray] = {}
+
+        for position, promo in enumerate(promos):
+            field = f"promos[{position}]"
+            if not isinstance(promo, dict):
+                raise bad("bad_dataset", field, "акция должна быть объектом")
+            promo_id = promo.get("id")
+            if not isinstance(promo_id, str) or not promo_id:
+                raise bad("bad_dataset", f"{field}.id", "непустая строка обязательна")
+            if promo_id in self.promos:
+                raise bad("bad_dataset", f"{field}.id", "дубликат идентификатора акции")
+            # Проверяем даты при загрузке, чтобы некорректная акция не попала в запрос.
+            parse_time(promo.get("window_from"), f"{field}.window_from")
+            parse_time(promo.get("window_to"), f"{field}.window_to")
+            self.promos[promo_id] = promo
+
+        for position, row in enumerate(catalog):
+            field = f"catalog[{position}]"
+            if not isinstance(row, dict):
+                raise bad("bad_dataset", field, "товар должен быть объектом")
             sku = row.get("sku")
             if not isinstance(sku, str) or not sku or sku in self.index:
-                raise bad("bad_dataset", "catalog", f"плохой или повторный sku {sku!r}")
+                raise bad("bad_dataset", f"{field}.sku", f"плохой или повторный sku {sku!r}")
+            price = row.get("price_kopecks")
+            if not isinstance(price, int) or isinstance(price, bool) or price < 0:
+                raise bad("bad_dataset", f"{field}.price_kopecks", "ожидалось целое число >= 0")
             self.index[sku] = len(self.rows)
             self.rows.append(row)
 
-    def active(self):
+        self.build_matrix()
+
+    @staticmethod
+    def product_context(row: dict) -> dict:
+        return {
+            "ТОВАР.Цена": row.get("price_kopecks"),
+            "ТОВАР.Бренд": row.get("brand"),
+            "ТОВАР.Категория": row.get("category"),
+            "ТОВАР.Цвет": row.get("color"),
+            "ТОВАР.Размер": row.get("size"),
+            "ТОВАР.Популярность": row.get("popularity"),
+        }
+
+    def build_matrix(self) -> None:
+        """Разбирает каждое DSL-условие один раз и строит строки promo × SKU."""
+        contexts = [self.product_context(row) for row in self.rows]
+
+        for promo_id, promo in self.promos.items():
+            try:
+                condition = dsl.parse(promo.get("condition"))
+            except dsl.DSLParseError as exc:
+                raise bad(
+                    "bad_dataset",
+                    f"promos.{promo_id}.condition",
+                    str(exc),
+                ) from exc
+
+            self.conditions[promo_id] = condition
+            applicable = bytearray(len(self.rows))
+
+            for index, row in enumerate(self.rows):
+                if not row.get("active", True):
+                    continue
+                if condition is None or dsl.evaluate(condition, contexts[index]):
+                    applicable[index] = 1
+
+            self.matrix[promo_id] = applicable
+
+    def is_applicable(self, promo_id: str, sku: str) -> bool:
+        return bool(self.matrix[promo_id][self.index[sku]])
+
+    def active(self) -> list[dict]:
         return [row for row in self.rows if row.get("active", True)]
 
 
@@ -100,15 +172,21 @@ class Solver:
     # --- служебное ---------------------------------------------------------
 
     def health(self) -> dict:
-        return {"status": "ok", "dataset_version": self.dataset.version,
-                "sku_count": len(self.dataset.rows)}
+        return {
+            "status": "ok",
+            "dataset_version": self.dataset.version,
+            "sku_count": len(self.dataset.rows),
+        }
 
     def reload(self, raw: dict) -> dict:
+        # Новый Dataset строит собственные AST и матрицу. Старые данные не переиспользуются.
         dataset = Dataset(raw)
         self.dataset = dataset
-        return {"dataset_version": dataset.version,
-                "sku_count": len(dataset.rows),
-                "promo_count": len(dataset.promos)}
+        return {
+            "dataset_version": dataset.version,
+            "sku_count": len(dataset.rows),
+            "promo_count": len(dataset.promos),
+        }
 
     # --- общее -------------------------------------------------------------
 
@@ -119,113 +197,108 @@ class Solver:
             raise bad("bad_accruals", "accruals", "ожидался массив")
         if len(raw) > MAX_ACCRUALS:
             raise bad("bad_accruals", "accruals", f"не больше {MAX_ACCRUALS} начислений")
+
         seen = set()
         for position, row in enumerate(raw):
             field = f"accruals[{position}]"
+            if not isinstance(row, dict):
+                raise bad("bad_accruals", field, "начисление должно быть объектом")
             identifier = row.get("id")
             if not isinstance(identifier, str) or not identifier:
                 raise bad("bad_accruals", f"{field}.id", "непустая строка обязательна")
             if identifier in seen:
                 raise bad("bad_accruals", f"{field}.id", "дубликат идентификатора")
             seen.add(identifier)
+
             if row.get("promo_id") not in self.dataset.promos:
-                raise bad("unknown_promo", f"{field}.promo_id",
-                          f"неизвестная акция {row.get('promo_id')!r}")
+                raise bad(
+                    "unknown_promo",
+                    f"{field}.promo_id",
+                    f"неизвестная акция {row.get('promo_id')!r}",
+                )
+
             remaining = row.get("remaining_bonuses")
             if not isinstance(remaining, int) or isinstance(remaining, bool) or remaining < 0:
                 raise bad("bad_quantity", f"{field}.remaining_bonuses", "целое >= 0")
+
             parse_time(row.get("expires_at"), f"{field}.expires_at")
+
         return raw
 
-    # --- карточка ----------------------------------------------------------
-
-    def product(self, payload: dict) -> dict:
-        at = parse_time(payload.get("at"), "at") # Сохраняем время и начисления
-        accruals = self.accruals(payload.get("accruals"))
-        sku = payload.get("sku")
-        if not isinstance(sku, str) or sku not in self.dataset.index:
-            raise bad("unknown_sku", "sku", f"нет товара {sku!r}")
-        row = self.dataset.rows[self.dataset.index[sku]]
-        if not row.get("active", True):
-            raise bad("unknown_sku", "sku", f"товар {sku!r} неактивен")
-        price = int(row["price_kopecks"])
-        cap = cap_of(price)
-        product_context = {
-            "ТОВАР.Цена": row.get("price_kopecks"),
-            "ТОВАР.Бренд": row.get("brand"),
-            "ТОВАР.Категория": row.get("category"),
-            "ТОВАР.Цвет": row.get("color"),
-            "ТОВАР.Размер": row.get("size"),
-            "ТОВАР.Популярность": row.get("popularity"),
-        }
-        # Сюда собираем начислениея, подходящие по сроку
-        active_accruals = []
-        # Сюда записываем причины, не использования бонусов
-        reasons = []
-
+    def usable_accruals(self, accruals: list[dict], at: datetime) -> list[dict]:
+        """Начисления с положительным остатком, действующие в момент at."""
+        result = []
         for accrual in accruals:
-            # Поиск акции к которой относится начисление
+            if accrual["remaining_bonuses"] <= 0:
+                continue
+
             promo = self.dataset.promos[accrual["promo_id"]]
-            
-            # Превращаем строки дат в объекты
             expires_at = parse_time(accrual["expires_at"], "expires_at")
             window_from = parse_time(promo["window_from"], "window_from")
             window_to = parse_time(promo["window_to"], "window_to")
 
-            # Если остатка нет, использовать начисление невозможно
+            if at <= expires_at and window_from <= at <= window_to:
+                result.append(accrual)
+
+        return result
+
+    # --- карточка ----------------------------------------------------------
+
+    def product(self, payload: dict) -> dict:
+        at = parse_time(payload.get("at"), "at")
+        accruals = self.accruals(payload.get("accruals"))
+
+        sku = payload.get("sku")
+        if not isinstance(sku, str) or sku not in self.dataset.index:
+            raise bad("unknown_sku", "sku", f"нет товара {sku!r}")
+
+        row = self.dataset.rows[self.dataset.index[sku]]
+        if not row.get("active", True):
+            raise bad("unknown_sku", "sku", f"товар {sku!r} неактивен")
+
+        price = int(row["price_kopecks"])
+        cap = cap_of(price)
+        active_accruals = []
+        reasons = []
+
+        for accrual in accruals:
+            promo = self.dataset.promos[accrual["promo_id"]]
+            expires_at = parse_time(accrual["expires_at"], "expires_at")
+            window_from = parse_time(promo["window_from"], "window_from")
+            window_to = parse_time(promo["window_to"], "window_to")
+
             if accrual["remaining_bonuses"] == 0:
                 continue
 
-            # Проверка не сгорели ли бонусы
             if at > expires_at:
-                reasons.append({
-                    "accrual_id": accrual["id"],
-                    "code": "EXPIRED",
-                })
+                reasons.append({"accrual_id": accrual["id"], "code": "EXPIRED"})
                 continue
 
-            # Затем проверяем, действует ли акция
             if not (window_from <= at <= window_to):
-                reasons.append({
-                    "accrual_id": accrual["id"],
-                    "code": "WINDOW_CLOSED",
-                })
-                continue
-            # Разбираем условие применимости акции.
-            condition = dsl.parse(promo["condition"])
-
-            # Если условие есть и товар ему не соответствует —
-            # бонусы для этого товара использовать нельзя.
-            if condition is not None and not dsl.evaluate(condition, product_context):
-                reasons.append({
-                    "accrual_id": accrual["id"],
-                    "code": "NOT_APPLICABLE",
-                })
+                reasons.append({"accrual_id": accrual["id"], "code": "WINDOW_CLOSED"})
                 continue
 
-            # Начисление прошло проверку сроков и подходит товару.
+            if not self.dataset.is_applicable(accrual["promo_id"], sku):
+                reasons.append({"accrual_id": accrual["id"], "code": "NOT_APPLICABLE"})
+                continue
+
             active_accruals.append(accrual)
+
+        # Специальные начисления идут раньше общих; затем срок и ID.
         active_accruals.sort(
             key=lambda accrual: (
-                not bool(self.dataset.promos[accrual["promo_id"]]["condition"].strip()),
+                self.dataset.conditions[accrual["promo_id"]] is None,
                 parse_time(accrual["expires_at"], "expires_at"),
                 accrual["id"],
             )
         )
-        # Сколько бонусов уже списали.
-        discount = 0
 
-        # Из каких начислений и сколько списали.
+        discount = 0
         allocation = []
 
         for accrual in active_accruals:
             remaining = accrual["remaining_bonuses"]
-
-            # Сколько ещё можно списать до достижения лимита товара.
-            available_cap = cap - discount
-
-            # Нельзя списать больше остатка или больше оставшегося лимита.
-            spent = min(remaining, available_cap)
+            spent = min(remaining, cap - discount)
 
             if spent > 0:
                 allocation.append({
@@ -234,18 +307,12 @@ class Solver:
                 })
                 discount += spent
 
-            # Если бонусы остались, значит лимит товара достигнут.
             if spent < remaining:
-                reasons.append({
-                    "accrual_id": accrual["id"],
-                    "code": "CAP_REACHED",
-                })
+                reasons.append({"accrual_id": accrual["id"], "code": "CAP_REACHED"})
 
         payable = price - discount * 100
-
-        # По условию причины возвращаются по возрастанию ID начисления.
         reasons.sort(key=lambda reason: reason["accrual_id"])
-        # TODO: применить бонусы по case.md §5.1 и вернуть allocation/reasons
+
         return {
             "dataset_version": self.dataset.version,
             "sku": sku,
@@ -263,21 +330,30 @@ class Solver:
     def cart(self, payload: dict) -> dict:
         at = parse_time(payload.get("at"), "at")
         accruals = self.accruals(payload.get("accruals"))
+
         raw_positions = payload.get("positions")
         if not isinstance(raw_positions, list) or not raw_positions:
             raise bad("bad_quantity", "positions", "корзина не может быть пустой")
+
         merged: dict[str, int] = {}
         for position, row in enumerate(raw_positions):
             field = f"positions[{position}]"
+            if not isinstance(row, dict):
+                raise bad("bad_quantity", field, "позиция должна быть объектом")
+
             sku = row.get("sku")
             if not isinstance(sku, str) or sku not in self.dataset.index:
                 raise bad("unknown_sku", f"{field}.sku", f"нет товара {sku!r}")
+
             if not self.dataset.rows[self.dataset.index[sku]].get("active", True):
                 raise bad("unknown_sku", f"{field}.sku", f"товар {sku!r} неактивен")
+
             qty = row.get("qty")
             if not isinstance(qty, int) or isinstance(qty, bool) or qty < 1:
                 raise bad("bad_quantity", f"{field}.qty", "целое >= 1")
+
             merged[sku] = merged.get(sku, 0) + qty
+
         if len(merged) > MAX_POSITIONS:
             raise bad("bad_quantity", "positions", f"не больше {MAX_POSITIONS} позиций")
 
@@ -292,105 +368,63 @@ class Solver:
                 "qty": merged[sku],
                 "cost_kopecks": cost,
                 "cap_bonuses": cap_of(cost),
-                "discount_bonuses": 0,  # TODO: распределить бонусы совместно
+                "discount_bonuses": 0,
                 "payable_kopecks": cost,
                 "spends": [],
             })
-        # Начисления, действующие по времени, и подходящие для них позиции.
-        eligible_accruals = []
 
+        eligible_accruals = []
         for accrual in accruals:
-            # Если бонусов нет, распределять нечего.
             if accrual["remaining_bonuses"] == 0:
                 continue
 
-            # Находим акцию, связанную с начислением.
             promo = self.dataset.promos[accrual["promo_id"]]
-
-            # Преобразуем даты из строк в объекты времени.
             expires_at = parse_time(accrual["expires_at"], "expires_at")
             window_from = parse_time(promo["window_from"], "window_from")
             window_to = parse_time(promo["window_to"], "window_to")
 
-            # Не используем бонусы, если они сгорели.
-            if at > expires_at:
+            if at > expires_at or not (window_from <= at <= window_to):
                 continue
 
-            # Не используем бонусы, если акция сейчас не действует.
-            if not (window_from <= at <= window_to):
-                continue
-
-            # Разбираем условие акции.
-            condition = dsl.parse(promo["condition"])
-
-            # Номера позиций корзины, к которым подходит начисление.
-            eligible_positions = []
-
-            for index, position in enumerate(positions):
-                # Находим данные товара в каталоге.
-                row = self.dataset.rows[self.dataset.index[position["sku"]]]
-
-                product_context = {
-                    "ТОВАР.Цена": row.get("price_kopecks"),
-                    "ТОВАР.Бренд": row.get("brand"),
-                    "ТОВАР.Категория": row.get("category"),
-                    "ТОВАР.Цвет": row.get("color"),
-                    "ТОВАР.Размер": row.get("size"),
-                    "ТОВАР.Популярность": row.get("popularity"),
-                }
-
-                # Пустое условие — общие бонусы, подходящие всем товарам.
-                if condition is None or dsl.evaluate(condition, product_context):
-                    eligible_positions.append(index)
+            eligible_positions = [
+                index
+                for index, position in enumerate(positions)
+                if self.dataset.is_applicable(accrual["promo_id"], position["sku"])
+            ]
 
             eligible_accruals.append({
                 "accrual": accrual,
                 "position_indexes": eligible_positions,
             })
 
-        # Лимит скидки каждой позиции корзины.
         caps = [position["cap_bonuses"] for position in positions]
-
-        # Остаток каждого действующего начисления.
         balances = [
             item["accrual"]["remaining_bonuses"]
             for item in eligible_accruals
         ]
-
-        # К каким позициям подходит каждое начисление.
         allowed = [
             item["position_indexes"]
             for item in eligible_accruals
         ]
 
-        # Приоритет каждого начисления.
         priorities = []
-
         for item in eligible_accruals:
             accrual = item["accrual"]
-            promo = self.dataset.promos[accrual["promo_id"]]
-
-            # 0 — акционное начисление, 1 — общее.
-            bonus_type = 0 if promo["condition"].strip() else 1
-
+            promo_id = accrual["promo_id"]
+            bonus_type = 1 if self.dataset.conditions[promo_id] is None else 0
             priorities.append((
                 bonus_type,
                 parse_time(accrual["expires_at"], "expires_at"),
                 accrual["id"],
             ))
 
-        # result[j][i] — сколько бонусов начисления j
-        # списано на позицию i.
         result = distribute(caps, balances, allowed, priorities)
-
-        # Запоминаем, сколько списано с каждого начисления.
         spent_by_id = {accrual["id"]: 0 for accrual in accruals}
 
         for j, item in enumerate(eligible_accruals):
             accrual = item["accrual"]
-
             for i, spent in enumerate(result[j]):
-                if spent == 0:
+                if spent <= 0:
                     continue
 
                 positions[i]["discount_bonuses"] += spent
@@ -400,16 +434,11 @@ class Solver:
                 })
                 spent_by_id[accrual["id"]] += spent
 
-        # Обновляем цену каждой позиции.
-        # Списания в каждой позиции сортируются по сроку и ID.
         accrual_by_id = {accrual["id"]: accrual for accrual in accruals}
-
         for position in positions:
             position["payable_kopecks"] = (
-                position["cost_kopecks"]
-                - 100 * position["discount_bonuses"]
+                position["cost_kopecks"] - 100 * position["discount_bonuses"]
             )
-
             position["spends"].sort(
                 key=lambda spend: (
                     parse_time(
@@ -425,8 +454,6 @@ class Solver:
         )
         total_payable = total_cost - 100 * total_discount
 
-        # Для каждого действующего начисления запоминаем,
-        # к каким позициям оно подходит.
         allowed_by_id = {
             item["accrual"]["id"]: item["position_indexes"]
             for item in eligible_accruals
@@ -434,8 +461,6 @@ class Solver:
 
         remainders = []
         reasons = []
-
-        # Сортируем по ID, как требует контракт.
         for accrual in sorted(accruals, key=lambda item: item["id"]):
             accrual_id = accrual["id"]
             before = accrual["remaining_bonuses"]
@@ -447,7 +472,6 @@ class Solver:
                 "after": after,
             })
 
-            # Если остатка нет, причину указывать не нужно.
             if after == 0:
                 continue
 
@@ -456,7 +480,6 @@ class Solver:
             window_from = parse_time(promo["window_from"], "window_from")
             window_to = parse_time(promo["window_to"], "window_to")
 
-            # Причины проверяем строго в порядке из case.md.
             if at > expires_at:
                 code = "EXPIRED"
             elif not (window_from <= at <= window_to):
@@ -466,10 +489,7 @@ class Solver:
             else:
                 code = "CAP_REACHED"
 
-            reasons.append({
-                "accrual_id": accrual_id,
-                "code": code,
-            })
+            reasons.append({"accrual_id": accrual_id, "code": code})
 
         return {
             "dataset_version": self.dataset.version,
@@ -484,134 +504,240 @@ class Solver:
     # --- листинг -----------------------------------------------------------
 
     def listing(self, payload: dict) -> dict:
-        parse_time(payload.get("at"), "at")
-        self.accruals(payload.get("accruals"))
+        at = parse_time(payload.get("at"), "at")
+        accruals = self.accruals(payload.get("accruals"))
+
         sort = payload.get("sort", "payable_asc")
         if sort not in SORTS:
             raise bad("bad_sort", "sort", f"ожидается одно из {', '.join(SORTS)}")
+
         page = payload.get("page", 1)
         if not isinstance(page, int) or isinstance(page, bool) or page < 1:
             raise bad("bad_page", "page", "целое >= 1")
+
         per_page = payload.get("per_page", MAX_PER_PAGE)
-        if not isinstance(per_page, int) or isinstance(per_page, bool) or not 1 <= per_page <= MAX_PER_PAGE:
+        if (
+            not isinstance(per_page, int)
+            or isinstance(per_page, bool)
+            or not 1 <= per_page <= MAX_PER_PAGE
+        ):
             raise bad("bad_page", "per_page", f"целое 1..{MAX_PER_PAGE}")
+
         filters = payload.get("filters") or {}
         if not isinstance(filters, dict):
             raise bad("bad_filter", "filters", "ожидался объект")
 
-        known = {"brand", "category", "color", "size", "tag", "price_range",
-                 "has_bonus_discount", "bonus_eligible"}
         for field, values in filters.items():
-            if field not in known:
+            if field not in FACET_FIELDS:
                 raise bad("bad_filter", f"filters.{field}", "неизвестное поле фильтра")
             if not isinstance(values, list):
                 raise bad("bad_filter", f"filters.{field}", "ожидался массив")
+
             if field == "price_range":
                 for value in values:
-                    if value not in PRICE_RANGES:
-                        raise bad("bad_filter", "filters.price_range",
-                                  f"ожидается одно из {', '.join(PRICE_RANGES)}")
-            if field in ("has_bonus_discount", "bonus_eligible"):
+                    if not isinstance(value, str) or value not in PRICE_RANGES:
+                        raise bad(
+                            "bad_filter",
+                            "filters.price_range",
+                            f"ожидается одно из {', '.join(PRICE_RANGES)}",
+                        )
+            elif field in ("has_bonus_discount", "bonus_eligible"):
                 for value in values:
                     if not isinstance(value, bool):
                         raise bad("bad_filter", f"filters.{field}", "ожидались true/false")
-            if field in ("brand", "category", "color", "size", "tag"):
+            elif field in ATTRIBUTE_FIELDS + ("tag",):
                 for value in values:
                     if not isinstance(value, str):
                         raise bad("bad_filter", f"filters.{field}", "ожидались строки")
 
-        tokens = " ".join(str(payload.get("q") or "").lower().replace("ё", "е").split()).split()
+        query = payload.get("q", "")
+        if query is not None and not isinstance(query, str):
+            raise bad("bad_filter", "q", "ожидалась строка")
+        tokens = normalize_text(query).split()
 
-        def matches(row: dict) -> bool:
-            title = " ".join(str(row.get("title", "")).lower().replace("ё", "е").split())
-            if any(token not in title for token in tokens):
-                return False
+        # Временные проверки выполняются для начислений конкретного клиента.
+        usable = self.usable_accruals(accruals, at)
+
+        # Цены вычисляются для всего активного каталога до фильтров,
+        # фасетов, сортировки и пагинации.
+        products = []
+        for row in self.dataset.active():
+            sku = row["sku"]
+            base = int(row["price_kopecks"])
+            cap = cap_of(base)
+
+            applicable = [
+                accrual
+                for accrual in usable
+                if self.dataset.is_applicable(accrual["promo_id"], sku)
+            ]
+
+            available = sum(
+                accrual["remaining_bonuses"] for accrual in applicable
+            )
+            discount = min(cap, available)
+            payable = base - discount * 100
+
+            products.append({
+                "row": row,
+                "sku": sku,
+                "base_kopecks": base,
+                "cap_bonuses": cap,
+                "discount_bonuses": discount,
+                "payable_kopecks": payable,
+                "has_bonus_discount": discount > 0,
+                "bonus_eligible": bool(applicable),
+                "price_range": price_range_of(payable),
+            })
+
+        def matches_query(product: dict) -> bool:
+            title = normalize_text(product["row"].get("title", ""))
+            return all(token in title for token in tokens)
+
+        def matches_one_filter(product: dict, field: str, values: list) -> bool:
+            if not values:
+                return True
+
+            row = product["row"]
+            if field in ATTRIBUTE_FIELDS:
+                return row.get(field) in values
+            if field == "tag":
+                tags = set(row.get("tags") or [])
+                return any(tag in tags for tag in values)
+            if field == "price_range":
+                return product["price_range"] in values
+            if field == "has_bonus_discount":
+                return product["has_bonus_discount"] in values
+            if field == "bonus_eligible":
+                return product["bonus_eligible"] in values
+            return True
+
+        def matches_filters(product: dict, excluded_field: str | None = None) -> bool:
             for field, values in filters.items():
-                if not values:
+                if field == excluded_field or not values:
                     continue
-                if field in ("brand", "category", "color", "size"):
-                    if row.get(field) not in values:
-                        return False
-                elif field == "tag":
-                    if not any(tag in values for tag in (row.get("tags") or [])):
-                        return False
-                elif field == "price_range":  # TODO: по цене к оплате, а не по базовой
-                    price = int(row["price_kopecks"])
-                    inside = False
-                    for value in values:
-                        index = PRICE_RANGES.index(value)
-                        low, high = ((0, 99_999), (100_000, 249_999),
-                                     (250_000, 499_999), (500_000, 10 ** 12))[index]
-                        inside = inside or low <= price <= high
-                    if not inside:
-                        return False
-                else:
+                if not matches_one_filter(product, field, values):
                     return False
             return True
 
-        rows = [row for row in self.dataset.active() if matches(row)]
-
-        def item(row: dict) -> dict:
-            price = int(row["price_kopecks"])
-            return {"sku": row["sku"], "base_kopecks": price, "discount_bonuses": 0,
-                    "payable_kopecks": price, "has_bonus_discount": False}
+        # Полная выдача с поиском и всеми фильтрами.
+        filtered = [
+            product
+            for product in products
+            if matches_query(product) and matches_filters(product)
+        ]
 
         if sort == "payable_asc":
-            rows.sort(key=lambda row: (int(row["price_kopecks"]), row["sku"]))
+            filtered.sort(key=lambda product: (
+                product["payable_kopecks"],
+                product["sku"],
+            ))
         elif sort == "payable_desc":
-            rows.sort(key=lambda row: (-int(row["price_kopecks"]), row["sku"]))
+            filtered.sort(key=lambda product: (
+                -product["payable_kopecks"],
+                product["sku"],
+            ))
         else:
-            rows.sort(key=lambda row: (-int(row.get("popularity", 0)), row["sku"]))
+            filtered.sort(key=lambda product: (
+                -int(product["row"].get("popularity", 0) or 0),
+                product["sku"],
+            ))
 
-        def counts(field: str, subset: list[dict]) -> dict[str, int]:
-            result: dict[str, int] = {}
-            if field in ("brand", "category", "color", "size"):
-                for row in subset:
-                    result[str(row.get(field))] = result.get(str(row.get(field)), 0) + 1
+        def count_facet(field: str, subset: list[dict]) -> dict[str, int]:
+            counts: dict[str, int] = {}
+
+            if field in ATTRIBUTE_FIELDS:
+                for product in subset:
+                    value = product["row"].get(field)
+                    if value is not None:
+                        key = str(value)
+                        counts[key] = counts.get(key, 0) + 1
+
             elif field == "tag":
-                for row in subset:
-                    for tag in row.get("tags") or []:
-                        result[tag] = result.get(tag, 0) + 1
-            elif field == "price_range":  # TODO: по цене к оплате
-                result = {value: 0 for value in PRICE_RANGES}
-                for row in subset:
-                    price = int(row["price_kopecks"])
-                    index = 0 if price < 100_000 else 1 if price < 250_000 else 2 if price < 500_000 else 3
-                    result[PRICE_RANGES[index]] += 1
-            else:
-                result = {"false": len(subset)}
-            return result
+                for product in subset:
+                    # Один товар учитывается один раз для каждого своего тега.
+                    for tag in set(product["row"].get("tags") or []):
+                        key = str(tag)
+                        counts[key] = counts.get(key, 0) + 1
+
+            elif field == "price_range":
+                counts = {value: 0 for value in PRICE_RANGES}
+                for product in subset:
+                    value = product["price_range"]
+                    counts[value] += 1
+
+            elif field == "has_bonus_discount":
+                counts = {"false": 0, "true": 0}
+                for product in subset:
+                    key = str(product["has_bonus_discount"]).lower()
+                    counts[key] += 1
+
+            elif field == "bonus_eligible":
+                counts = {"false": 0, "true": 0}
+                for product in subset:
+                    key = str(product["bonus_eligible"]).lower()
+                    counts[key] += 1
+
+            return counts
 
         facets = {}
-        for field in known:
-            without = {other: values for other, values in filters.items() if other != field}
-            subset = [row for row in self.dataset.active()
-                      if (not tokens or all(token in " ".join(str(row.get("title", "")).lower()
-                                                             .replace("ё", "е").split())
-                                            for token in tokens))]
-            for other, values in without.items():
-                if not values:
-                    continue
-                if other in ("brand", "category", "color", "size"):
-                    subset = [row for row in subset if row.get(other) in values]
-                elif other == "tag":
-                    subset = [row for row in subset if any(tag in values for tag in row.get("tags") or [])]
-            counts_field = counts(field, subset)
-            chosen = filters.get(field) or []
-            chosen = [str(value).lower() if isinstance(value, bool) else value for value in chosen]
-            kept = {value: number for value, number in counts_field.items()
-                    if number > 0 or value in chosen}
-            for value in chosen:
-                kept.setdefault(value, 0)
-            facets[field] = kept
+        for field in FACET_FIELDS:
+            # Self-excluding: поиск сохраняется, собственный фильтр исключается.
+            subset = [
+                product
+                for product in products
+                if matches_query(product) and matches_filters(product, excluded_field=field)
+            ]
+
+            counts = count_facet(field, subset)
+            selected = filters.get(field) or []
+            selected_keys = [
+                str(value).lower() if isinstance(value, bool) else str(value)
+                for value in selected
+            ]
+
+            facet_values = {
+                value: count
+                for value, count in counts.items()
+                if count > 0 or value in selected_keys
+            }
+            for value in selected_keys:
+                facet_values.setdefault(value, 0)
+
+            if field == "price_range":
+                ordered_keys = [value for value in PRICE_RANGES if value in facet_values]
+            elif field in ("has_bonus_discount", "bonus_eligible"):
+                ordered_keys = [
+                    value for value in ("false", "true") if value in facet_values
+                ]
+            else:
+                ordered_keys = sorted(facet_values)
+
+            facets[field] = {
+                value: facet_values[value]
+                for value in ordered_keys
+            }
 
         start = (page - 1) * per_page
+        page_products = filtered[start:start + per_page]
+
+        items = [
+            {
+                "sku": product["sku"],
+                "base_kopecks": product["base_kopecks"],
+                "discount_bonuses": product["discount_bonuses"],
+                "payable_kopecks": product["payable_kopecks"],
+                "has_bonus_discount": product["has_bonus_discount"],
+            }
+            for product in page_products
+        ]
+
         return {
             "dataset_version": self.dataset.version,
-            "total": len(rows),
+            "total": len(filtered),
             "page": page,
             "per_page": per_page,
             "sort": sort,
-            "items": [item(row) for row in rows[start : start + per_page]],
+            "items": items,
             "facets": facets,
         }
