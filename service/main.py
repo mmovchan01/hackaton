@@ -74,6 +74,11 @@ class Handler(BaseHTTPRequestHandler):
                 {"field": "", "message": "тело не является JSON"}]}})
             self._count(400)
             return
+        if not isinstance(payload, dict):
+            self._send(400, {"error": {"code": "bad_request", "details": [
+                {"field": "", "message": "тело запроса должно быть JSON-объектом"}]}})
+            self._count(400)
+            return
         if SOLVER is None:
             self._send(503, {"error": {"code": "dataset_not_loaded", "details": []}})
             self._count(503)
