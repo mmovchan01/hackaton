@@ -79,5 +79,44 @@ class CartOptimizerTests(unittest.TestCase):
         self.assertEqual(result[0][0], 0)
         self.assertEqual(result[1][0], 1)
 
+    def test_maximum_discount_is_more_important_than_priority(self):
+        # По одному бонусу можно списать на каждую позицию.
+        caps = [1, 1]
+
+        # Одно акционное и одно общее начисление.
+        balances = [1, 1]
+
+        # Акционное подходит обеим позициям,
+        # общее — только позиции 0.
+        allowed = [[0, 1], [0]]
+
+        priorities = [
+            (0, "2027-01-01", "promo"),
+            (1, "2027-01-01", "general"),
+        ]
+
+        result = distribute(caps, balances, allowed, priorities)
+
+        # Чтобы списать оба бонуса, акционный нужно направить
+        # на позицию 1, а общий — на позицию 0.
+        self.assertEqual(result[0], [0, 1])
+        self.assertEqual(result[1], [1, 0])
+
+    def test_equal_expiry_uses_accrual_id(self):
+        caps = [1]
+        balances = [1, 1]
+        allowed = [[0], [0]]
+
+        # Тип и срок одинаковы. ID "A" меньше, чем "B".
+        priorities = [
+            (0, "2027-01-01", "B"),
+            (0, "2027-01-01", "A"),
+        ]
+
+        result = distribute(caps, balances, allowed, priorities)
+
+        self.assertEqual(result[0][0], 0)
+        self.assertEqual(result[1][0], 1)
+
 if __name__ == "__main__":
     unittest.main()
