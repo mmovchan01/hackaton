@@ -1,0 +1,110 @@
+{
+  "name": "03-product-reasons",
+  "cases": [
+    {
+      "kind": "product",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "sku": "SKU-00004",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0121",
+            "remaining_bonuses": 500,
+            "expires_at": "2027-06-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          },
+          {
+            "id": "N2",
+            "promo_id": "P-0023",
+            "remaining_bonuses": 100000,
+            "expires_at": "2027-01-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          },
+          {
+            "id": "N3",
+            "promo_id": "P-0023",
+            "remaining_bonuses": 100000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "sku": "SKU-00004",
+        "base_kopecks": 726799,
+        "qty": 1,
+        "cap_bonuses": 2180,
+        "discount_bonuses": 2180,
+        "payable_kopecks": 508799,
+        "allocation": [
+          {
+            "accrual_id": "N2",
+            "bonuses": 2180
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "NOT_APPLICABLE"
+          },
+          {
+            "accrual_id": "N2",
+            "code": "CAP_REACHED"
+          },
+          {
+            "accrual_id": "N3",
+            "code": "CAP_REACHED"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "product",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "sku": "SKU-00706",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 60,
+            "expires_at": "2027-01-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          },
+          {
+            "id": "N2",
+            "promo_id": "P-0030",
+            "remaining_bonuses": 60,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ]
+      },
+      "expected": {
+        "sku": "SKU-00706",
+        "base_kopecks": 33790,
+        "qty": 1,
+        "cap_bonuses": 101,
+        "discount_bonuses": 101,
+        "payable_kopecks": 23690,
+        "allocation": [
+          {
+            "accrual_id": "N2",
+            "bonuses": 60
+          },
+          {
+            "accrual_id": "N1",
+            "bonuses": 41
+          }
+        ],
+        "reasons": [
+          {
+            "accrual_id": "N1",
+            "code": "CAP_REACHED"
+          }
+        ]
+      }
+    }
+  ]
+}

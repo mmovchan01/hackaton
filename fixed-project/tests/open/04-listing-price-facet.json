@@ -1,0 +1,157 @@
+{
+  "name": "04-listing-price-facet",
+  "cases": [
+    {
+      "kind": "listing",
+      "request": {
+        "at": "2026-11-15T12:00:00+03:00",
+        "accruals": [
+          {
+            "id": "N1",
+            "promo_id": "P-0001",
+            "remaining_bonuses": 5000,
+            "expires_at": "2027-12-01T23:59:59+03:00",
+            "accrued_at": "2026-09-01"
+          }
+        ],
+        "filters": {
+          "price_range": [
+            "r1"
+          ]
+        },
+        "sort": "payable_asc",
+        "page": 1,
+        "per_page": 5
+      },
+      "expected": {
+        "total": 1076,
+        "page": 1,
+        "per_page": 5,
+        "sort": "payable_asc",
+        "items": [
+          {
+            "sku": "SKU-10832",
+            "base_kopecks": 30300,
+            "discount_bonuses": 90,
+            "payable_kopecks": 21300,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-11837",
+            "base_kopecks": 30599,
+            "discount_bonuses": 91,
+            "payable_kopecks": 21499,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-10492",
+            "base_kopecks": 31399,
+            "discount_bonuses": 94,
+            "payable_kopecks": 21999,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-08562",
+            "base_kopecks": 31590,
+            "discount_bonuses": 94,
+            "payable_kopecks": 22190,
+            "has_bonus_discount": true
+          },
+          {
+            "sku": "SKU-01300",
+            "base_kopecks": 31750,
+            "discount_bonuses": 95,
+            "payable_kopecks": 22250,
+            "has_bonus_discount": true
+          }
+        ],
+        "facets": {
+          "brand": {
+            "Atom": 54,
+            "Avalon": 42,
+            "Bask": 38,
+            "Campus": 36,
+            "Craft": 41,
+            "Demix": 57,
+            "Demix Active": 45,
+            "Forward": 46,
+            "Gralsport": 41,
+            "Haka": 44,
+            "Karrimor": 47,
+            "Merrell": 42,
+            "Nordway": 41,
+            "Nordway Pro": 43,
+            "Outventure": 50,
+            "Regatta": 48,
+            "Rider": 57,
+            "Salomon": 38,
+            "Sportsmaster": 59,
+            "Stels": 45,
+            "Termit": 28,
+            "Torx": 55,
+            "Trek Planet": 42,
+            "Vauhti": 37
+          },
+          "category": {
+            "АКСЕССУАРЫ": 544,
+            "ПЛАВАНИЕ": 276,
+            "ТРЕНИНГ": 227,
+            "ТУРИЗМ": 29
+          },
+          "color": {
+            "бежевый": 161,
+            "белый": 186,
+            "зелёный": 132,
+            "красный": 161,
+            "серый": 137,
+            "синий": 154,
+            "чёрный": 145
+          },
+          "size": {
+            "36": 50,
+            "37": 55,
+            "38": 48,
+            "39": 73,
+            "40": 61,
+            "41": 59,
+            "42": 61,
+            "43": 63,
+            "44": 67,
+            "45": 59,
+            "46": 59,
+            "L": 64,
+            "M": 66,
+            "S": 57,
+            "XL": 49,
+            "XS": 54,
+            "XXL": 70,
+            "onesize": 61
+          },
+          "tag": {
+            "sale": 182,
+            "бег": 181,
+            "вело": 209,
+            "зал": 202,
+            "лыжи": 185,
+            "новинка": 173,
+            "плавание": 200,
+            "трейл": 190,
+            "эко": 206
+          },
+          "price_range": {
+            "r1": 1076,
+            "r2": 3006,
+            "r3": 3477,
+            "r4": 7023
+          },
+          "has_bonus_discount": {
+            "true": 1076
+          },
+          "bonus_eligible": {
+            "true": 1076
+          }
+        }
+      }
+    }
+  ]
+}
