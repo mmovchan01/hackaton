@@ -82,6 +82,18 @@ class AccrualValidationTests(unittest.TestCase):
 
         self.assertEqual(caught.exception.status, 400)
         self.assertEqual(caught.exception.code, "bad_accruals")
+    def test_promo_id_must_not_cause_internal_error(self):
+        invalid_ids = [[], {}, 123, None]
+
+        for promo_id in invalid_ids:
+            with self.subTest(promo_id=promo_id):
+                accrual = self.make_accrual("N1")
+                accrual["promo_id"] = promo_id
+
+                with self.assertRaises(ApiError) as caught:
+                    self.solver.accruals([accrual])
+
+                self.assertEqual(caught.exception.status, 400)
 
 if __name__ == "__main__":
     unittest.main()

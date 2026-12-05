@@ -196,6 +196,7 @@ class Solver:
     # --- общее -------------------------------------------------------------
 
     def accruals(self, raw, dataset=None) -> list[dict]:
+        
         if dataset is None:
             dataset = self.dataset
             
@@ -218,11 +219,20 @@ class Solver:
                 raise bad("bad_accruals", f"{field}.id", "дубликат идентификатора")
             seen.add(identifier)
 
-            if row.get("promo_id") not in dataset.promos:
+            promo_id = row.get("promo_id")
+
+            if not isinstance(promo_id, str) or not promo_id:
+                raise bad(
+                    "bad_accruals",
+                    f"{field}.promo_id",
+                    "идентификатор акции должен быть непустой строкой",
+                )
+
+            if promo_id not in dataset.promos:
                 raise bad(
                     "unknown_promo",
                     f"{field}.promo_id",
-                    f"неизвестная акция {row.get('promo_id')!r}",
+                    f"неизвестная акция {promo_id!r}",
                 )
 
             remaining = row.get("remaining_bonuses")
