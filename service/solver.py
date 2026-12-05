@@ -190,7 +190,10 @@ class Solver:
 
     # --- общее -------------------------------------------------------------
 
-    def accruals(self, raw) -> list[dict]:
+    def accruals(self, raw, dataset=None) -> list[dict]:
+        if dataset is None:
+            dataset = self.dataset
+            
         if raw is None:
             raw = []
         if not isinstance(raw, list):
@@ -210,7 +213,7 @@ class Solver:
                 raise bad("bad_accruals", f"{field}.id", "дубликат идентификатора")
             seen.add(identifier)
 
-            if row.get("promo_id") not in self.dataset.promos:
+            if row.get("promo_id") not in dataset.promos:
                 raise bad(
                     "unknown_promo",
                     f"{field}.promo_id",
@@ -245,14 +248,15 @@ class Solver:
     # --- карточка ----------------------------------------------------------
 
     def product(self, payload: dict) -> dict:
+        dataset = self.dataset
         at = parse_time(payload.get("at"), "at")
-        accruals = self.accruals(payload.get("accruals"))
+        accruals = self.accruals(payload.get("accruals"), dataset)
 
         sku = payload.get("sku")
-        if not isinstance(sku, str) or sku not in self.dataset.index:
+        if not isinstance(sku, str) or sku not in dataset.index:
             raise bad("unknown_sku", "sku", f"нет товара {sku!r}")
 
-        row = self.dataset.rows[self.dataset.index[sku]]
+        row = dataset.rows[dataset.index[sku]]
         if not row.get("active", True):
             raise bad("unknown_sku", "sku", f"товар {sku!r} неактивен")
 
@@ -262,7 +266,7 @@ class Solver:
         reasons = []
 
         for accrual in accruals:
-            promo = self.dataset.promos[accrual["promo_id"]]
+            promo = dataset.promos[accrual["promo_id"]]
             expires_at = parse_time(accrual["expires_at"], "expires_at")
             window_from = parse_time(promo["window_from"], "window_from")
             window_to = parse_time(promo["window_to"], "window_to")
@@ -278,7 +282,7 @@ class Solver:
                 reasons.append({"accrual_id": accrual["id"], "code": "WINDOW_CLOSED"})
                 continue
 
-            if not self.dataset.is_applicable(accrual["promo_id"], sku):
+            if not dataset.is_applicable(accrual["promo_id"], sku):
                 reasons.append({"accrual_id": accrual["id"], "code": "NOT_APPLICABLE"})
                 continue
 
@@ -287,7 +291,7 @@ class Solver:
         # Специальные начисления идут раньше общих; затем срок и ID.
         active_accruals.sort(
             key=lambda accrual: (
-                self.dataset.conditions[accrual["promo_id"]] is None,
+                dataset.conditions[accrual["promo_id"]] is None,
                 parse_time(accrual["expires_at"], "expires_at"),
                 accrual["id"],
             )
@@ -314,7 +318,7 @@ class Solver:
         reasons.sort(key=lambda reason: reason["accrual_id"])
 
         return {
-            "dataset_version": self.dataset.version,
+            "dataset_version": dataset.version,
             "sku": sku,
             "base_kopecks": price,
             "qty": 1,
