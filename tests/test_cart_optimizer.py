@@ -202,7 +202,7 @@ class CartOptimizerTests(unittest.TestCase):
         # при каждом запуске получаются одинаковые примеры.
         generator = random.Random(42)
 
-        for case_number in range(250):
+        for case_number in range(10000):
             # От 1 до 3 товаров и начислений.
             position_count = generator.randint(1, 3)
             accrual_count = generator.randint(1, 3)
